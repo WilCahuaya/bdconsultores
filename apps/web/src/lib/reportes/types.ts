@@ -13,7 +13,8 @@ export type ReporteId =
   | "reporte_bajas"
   | "reporte_activos_estado_malo"
   | "reporte_adquiridos_ejercicio_actual"
-  | "reporte_adquiridos_ejercicio_anterior";
+  | "reporte_adquiridos_ejercicio_anterior"
+  | "relacion_ambientes";
 
 export type ReporteFormato = "pdf" | "excel";
 
@@ -81,6 +82,15 @@ export const REPORTES: ReporteDefinicion[] = [
     valorizado: true,
     formatos: ["pdf", "excel"],
     soloContador: true,
+  },
+  {
+    id: "relacion_ambientes",
+    label: "Relación de ambientes",
+    descripcion:
+      "Listado de ambientes de la entidad, con sucursal, pabellón, responsable y cantidad de bienes.",
+    scope: "entidad",
+    valorizado: false,
+    formatos: ["pdf", "excel"],
   },
   {
     id: "ficha_asignacion_menaje",
@@ -161,6 +171,10 @@ for (const reporte of REPORTES) reporte.grupo = grupoReporte(reporte.id);
 
 export function esReporteMenaje(reporteId: string): boolean {
   return reporteId === "ficha_asignacion_menaje" || reporteId === "inventario_menaje_entidad";
+}
+
+export function esRelacionAmbientes(reporteId: string): boolean {
+  return reporteId === "relacion_ambientes";
 }
 
 export function reportesDisponiblesParaRol(rol: RolUsuario): ReporteDefinicion[] {

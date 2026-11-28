@@ -33,6 +33,8 @@ export function buildInstitutionalHeader(
     if (ctx.sedeNombre) metaParts.push(`Sede: ${ctx.sedeNombre}`);
     if (ctx.ambienteNombre) metaParts.push(`Ambiente: ${ctx.ambienteNombre}`);
     if (ctx.responsable?.trim()) metaParts.push(`Responsable: ${ctx.responsable.trim()}`);
+  } else if (ctx.reporteId === "relacion_ambientes" && ctx.sedeNombre?.trim()) {
+    metaParts.push(`Sede: ${ctx.sedeNombre.trim()}`);
   }
   metaParts.push(`Registros: ${totalRegistros}`);
 

@@ -7,6 +7,8 @@ export { REPORTES } from "./types";
 export * from "./ejercicio";
 export * from "./fecha-corte";
 export { buildReporteRows, reporteHeaders, reportePreviewColumnas, reporteTableHeaderDefs, reporteTitulo } from "./rows";
+export { buildRelacionAmbientes, exportRelacionAmbientes } from "./relacion-ambientes";
+export type { RelacionAmbientesTabla } from "./relacion-ambientes";
 export type { ReportePreviewColumna, ReporteTableHeaderDef } from "./rows";
 export {
   REPORTE_PREVIEW_MAX_ROWS,

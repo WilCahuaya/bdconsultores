@@ -6,17 +6,21 @@ import { sedeIdSinSelector, formatFechaISOToDDMMYYYY, labelFechaCorte, labelFech
 import { ReportesPanelContent } from "@inventario/ui/panel";
 import { cargarActivosReporte } from "@/lib/actions/reportes";
 import { resolveFichaAsignacionExportMeta } from "@/lib/actions/ficha-asignacion-meta";
-import { listAmbientes, listSedes } from "@/lib/actions/ubicacion";
+import { listAmbientes, listAmbientesPorEntidad, listSedes } from "@/lib/actions/ubicacion";
 import {
   REPORTE_PREVIEW_MAX_ROWS,
+  buildRelacionAmbientes,
   buildReporteResumenPreview,
   buildReporteRows,
+  esRelacionAmbientes,
   esReporteAdquiridosEjercicio,
+  exportRelacionAmbientes,
   exportReporte,
   reporteHeaders,
   reportePreviewColumnas,
   reportesDisponiblesParaRol,
   type ActivoReporte,
+  type RelacionAmbientesTabla,
   type ReporteFormato,
   type ReporteId,
 } from "@/lib/reportes";
@@ -51,6 +55,7 @@ export function ReportesPanel({
   const [sedes, setSedes] = useState<Sede[]>([]);
   const [ambientes, setAmbientes] = useState<Ambiente[]>([]);
   const [activos, setActivos] = useState<ActivoReporte[]>([]);
+  const [relacion, setRelacion] = useState<RelacionAmbientesTabla | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [pending, setPending] = useState<ReporteFormato | null>(null);
@@ -63,6 +68,7 @@ export function ReportesPanel({
 
   const definicion = reportesDisponibles.find((r) => r.id === reporteId) ?? reportesDisponibles[0]!;
   const esEjercicio = esReporteAdquiridosEjercicio(reporteId);
+  const esRelacion = esRelacionAmbientes(reporteId);
   const entidad = entidades.find((e) => e.id === entidadId);
   const ambiente = ambientes.find((a) => a.id === ambienteId);
   const sede = sedes.find((s) => s.id === sedeId);
@@ -104,6 +110,7 @@ export function ReportesPanel({
   }, [sedeId]);
 
   useEffect(() => {
+    if (esRelacion) return;
     if (definicion.scope === "entidad") {
       setSedeId("");
       setAmbienteId("");
@@ -114,10 +121,11 @@ export function ReportesPanel({
         setSedeId(implicitId);
       }
     }
-  }, [definicion.scope, reporteId, sedes, sedeId]);
+  }, [definicion.scope, reporteId, sedes, sedeId, esRelacion]);
 
   useEffect(() => {
     setActivos([]);
+    setRelacion(null);
     setError(null);
   }, [reporteId, entidadId, sedeId, ambienteId, fechaCorte]);
 
@@ -127,6 +135,18 @@ export function ReportesPanel({
   );
 
   const preview = useMemo(() => {
+    if (esRelacion) {
+      if (!relacion || relacion.total === 0) return null;
+      return {
+        headers: relacion.headers,
+        columnas: relacion.columnas,
+        rows: relacion.rows.slice(0, REPORTE_PREVIEW_MAX_ROWS),
+        total: relacion.total,
+        resumen: null,
+        fechaEmision: labelFechaEmision(new Date()),
+        fechaCorte: null,
+      };
+    }
     if (activos.length === 0) return null;
     if (!esEjercicio && !fechaCorteISO) return null;
     const fecha = fechaCorteISO
@@ -143,7 +163,25 @@ export function ReportesPanel({
       fechaEmision: labelFechaEmision(new Date()),
       fechaCorte: fechaCorteISO && !esEjercicio ? labelFechaCorte(fechaCorteISO) : null,
     };
-  }, [activos, reporteId, definicion.valorizado, fechaCorteISO, esEjercicio]);
+  }, [activos, reporteId, definicion.valorizado, fechaCorteISO, esEjercicio, esRelacion, relacion]);
+
+  async function cargarRelacion(): Promise<RelacionAmbientesTabla | null> {
+    if (!entidadId) {
+      setError("Seleccione una entidad.");
+      return null;
+    }
+    setLoading(true);
+    setError(null);
+    const data = await listAmbientesPorEntidad(entidadId, sedeId || undefined);
+    const tabla = buildRelacionAmbientes(data);
+    setRelacion(tabla);
+    setLoading(false);
+    if (tabla.total === 0) {
+      setError("No hay ambientes para los filtros seleccionados.");
+      return null;
+    }
+    return tabla;
+  }
 
   async function cargarActivos(): Promise<ActivoReporte[] | null> {
     if (!entidadId) {
@@ -184,6 +222,10 @@ export function ReportesPanel({
   }
 
   async function handlePreview() {
+    if (esRelacion) {
+      await cargarRelacion();
+      return;
+    }
     if (!esEjercicio) {
       if (!fechaCorte.trim()) {
         setError("Indique la fecha de corte (DD/MM/AAAA).");
@@ -200,6 +242,28 @@ export function ReportesPanel({
 
   async function handleExport(formato: ReporteFormato) {
     if (!entidad) return;
+    if (esRelacion) {
+      const tabla = await cargarRelacion();
+      if (!tabla) return;
+      setPending(formato);
+      setError(null);
+      try {
+        await exportRelacionAmbientes(formato, tabla, {
+          reporteId,
+          entidadNombre: entidad.nombre,
+          sedeNombre: sede?.nombre ?? null,
+          usuarioNombre,
+          usuarioEmail,
+          fechaGeneracion: new Date(),
+        });
+      } catch (err) {
+        console.error(err);
+        setError(err instanceof Error ? err.message : "No se pudo generar el reporte.");
+      } finally {
+        setPending(null);
+      }
+      return;
+    }
     if (!esEjercicio) {
       if (!fechaCorte.trim()) {
         setError("Indique la fecha de corte (DD/MM/AAAA).");
@@ -271,7 +335,8 @@ export function ReportesPanel({
       onAmbienteChange={setAmbienteId}
       fechaCorte={fechaCorte}
       onFechaCorteChange={setFechaCorte}
-      ocultarFechaCorte={esEjercicio}
+      ocultarFechaCorte={esEjercicio || esRelacion}
+      sedeOpcional={esRelacion}
       previewFechaEmision={preview?.fechaEmision ?? null}
       previewFechaCorte={preview?.fechaCorte ?? null}
       loading={loading}

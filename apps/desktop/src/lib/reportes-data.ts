@@ -2,6 +2,10 @@ import type { EstadoRegistro } from "@inventario/types";
 import { attachCatalogoNacionalPorCodigo, resolveCuentaContableActivo } from "@inventario/types";
 import { REPORTES, definicionReporte, esReporteMenaje } from "@reportes/types";
 import type { ActivoReporte } from "@reportes/types";
+
+export { esRelacionAmbientes } from "@reportes/types";
+export { buildRelacionAmbientes, exportRelacionAmbientes } from "@reportes/relacion-ambientes";
+export type { RelacionAmbientesTabla } from "@reportes/relacion-ambientes";
 import {
   anioEjercicioAdquisicion,
   esReporteAdquiridosEjercicio,

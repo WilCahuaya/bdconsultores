@@ -802,6 +802,7 @@ export function reporteTitulo(
     inventario_entidad_valorizado: INVENTARIO_ACTIVOS_VALORIZADOS_GENERAL_TITULO,
     reporte_bajas: REPORTE_BAJAS_TITULO,
     reporte_activos_estado_malo: REPORTE_ACTIVOS_ESTADO_MALO_TITULO,
+    relacion_ambientes: "RELACIÓN DE AMBIENTES",
     reporte_adquiridos_ejercicio_actual: tituloReporteAdquiridosEjercicio(
       "reporte_adquiridos_ejercicio_actual",
       fechaCorte,

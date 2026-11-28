@@ -14,7 +14,8 @@ export type ReporteId =
   | "reporte_activos_estado_malo"
   | "reporte_faltantes"
   | "reporte_adquiridos_ejercicio_actual"
-  | "reporte_adquiridos_ejercicio_anterior";
+  | "reporte_adquiridos_ejercicio_anterior"
+  | "relacion_ambientes";
 
 /** Formato del documento. */
 export type ReportePlantilla =
@@ -31,7 +32,8 @@ export type ReportePlantilla =
   | "estado_malo"
   | "faltantes"
   | "ejercicio_actual"
-  | "ejercicio_anterior";
+  | "ejercicio_anterior"
+  | "relacion_ambientes";
 
 export type ReporteFormato = "pdf" | "excel";
 
@@ -105,6 +107,19 @@ export const REPORTES: ReporteDefinicion[] = [
     plantilla: "valorizado_ambiente",
     titulo: "INVENTARIO VALORIZADO DE BIENES POR AMBIENTE",
     archivo: "inventario-valorizado-bienes-ambiente",
+  },
+  {
+    id: "relacion_ambientes",
+    label: "Relación de ambientes",
+    descripcion:
+      "Listado de ambientes de la entidad, con sucursal, pabellón, responsable y cantidad de bienes.",
+    scope: "entidad",
+    valorizado: false,
+    formatos: ["pdf", "excel"],
+    grupo: "ambiente",
+    plantilla: "relacion_ambientes",
+    titulo: "RELACIÓN DE AMBIENTES",
+    archivo: "relacion-ambientes",
   },
   {
     id: "ficha_asignacion_menaje",
@@ -239,6 +254,10 @@ export function definicionReporte(reporteId: ReporteId): ReporteDefinicion {
 
 export function esReporteMenaje(reporteId: string): boolean {
   return reporteId === "ficha_asignacion_menaje" || reporteId === "inventario_menaje_entidad";
+}
+
+export function esRelacionAmbientes(reporteId: string): boolean {
+  return reporteId === "relacion_ambientes";
 }
 
 export function plantillaReporte(reporteId: ReporteId): ReportePlantilla {

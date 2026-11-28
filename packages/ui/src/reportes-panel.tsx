@@ -49,6 +49,8 @@ export interface ReportesPanelContentProps {
   fechaCorte: string;
   onFechaCorteChange: (value: string) => void;
   ocultarFechaCorte?: boolean;
+  /** En reportes de toda la entidad, permite acotar el listado a una sede. */
+  sedeOpcional?: boolean;
   previewFechaEmision?: string | null;
   previewFechaCorte?: string | null;
   loading: boolean;
@@ -149,6 +151,7 @@ export function ReportesPanelContent({
   fechaCorte,
   onFechaCorteChange,
   ocultarFechaCorte = false,
+  sedeOpcional = false,
   previewFechaEmision,
   previewFechaCorte,
   loading,
@@ -167,6 +170,7 @@ export function ReportesPanelContent({
 }: ReportesPanelContentProps) {
   const definicion = reportes.find((r) => r.id === reporteId) ?? reportes[0]!;
   const mostrarSelectorSede = entidadMuestraSelectorSede(sedes);
+  const mostrarSedeOpcional = sedeOpcional && mostrarSelectorSede;
   const ambienteSelectDisabled =
     !entidadId || disabled || (mostrarSelectorSede && !sedeId);
   const tieneVistaPrevia = previewTotal > 0 && previewRows.length > 0;
@@ -204,7 +208,13 @@ export function ReportesPanelContent({
           />
           <p className="text-xs text-muted-foreground">{definicion.descripcion}</p>
           <div className="flex flex-wrap gap-1.5">
-            <StatusBadge>{definicion.scope === "ambiente" ? "Por ambiente" : "Por entidad"}</StatusBadge>
+            <StatusBadge>
+              {definicion.id === "relacion_ambientes"
+                ? "Listado de ambientes"
+                : definicion.scope === "ambiente"
+                  ? "Por ambiente"
+                  : "Por entidad"}
+            </StatusBadge>
             {definicion.valorizado && <StatusBadge variant="pending">Valorizado</StatusBadge>}
             {definicion.formatos.map((f) => (
               <FormatoBadge key={f} formato={f} />
@@ -240,6 +250,24 @@ export function ReportesPanelContent({
                 ]}
               />
             </div>
+
+            {mostrarSedeOpcional && (
+              <div className="space-y-1">
+                <label htmlFor="reporte_sede_opcional" className="text-xs font-medium text-muted-foreground">
+                  Sede
+                </label>
+                <Select
+                  id="reporte_sede_opcional"
+                  value={sedeId}
+                  disabled={!entidadId || disabled}
+                  onChange={onSedeChange}
+                  options={[
+                    { value: "", label: "Todas las sedes" },
+                    ...sedes.map((s) => ({ value: s.id, label: s.nombre })),
+                  ]}
+                />
+              </div>
+            )}
 
             {definicion.scope === "ambiente" && (
               <>
@@ -344,6 +372,24 @@ export function ReportesPanelContent({
               />
             </div>
             )}
+          </div>
+        )}
+
+        {hideEntidadSelector && mostrarSedeOpcional && (
+          <div className="max-w-xs space-y-1">
+            <label htmlFor="reporte_sede_opcional_admin" className="text-xs font-medium text-muted-foreground">
+              Sede
+            </label>
+            <Select
+              id="reporte_sede_opcional_admin"
+              value={sedeId}
+              disabled={!entidadId || disabled}
+              onChange={onSedeChange}
+              options={[
+                { value: "", label: "Todas las sedes" },
+                ...sedes.map((s) => ({ value: s.id, label: s.nombre })),
+              ]}
+            />
           </div>
         )}
 
