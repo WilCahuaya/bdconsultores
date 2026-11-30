@@ -10,6 +10,7 @@ import {
 } from "@inventario/types";
 import {
   EstadoBienBadge,
+  OrigenBienBadge,
   fechaAdquisicionToneClass,
   formatInventarioListaTexto,
   inventarioCuentaContable,
@@ -172,7 +173,10 @@ export function ActivosInventarioMobileCards({
                   </p>
                 )}
               </div>
-              <EstadoBienBadge estado={activo.estado_bien} />
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <EstadoBienBadge estado={activo.estado_bien} />
+                <OrigenBienBadge origen={activo.origen} />
+              </div>
             </div>
 
             {procedenciaPorActivo ? (

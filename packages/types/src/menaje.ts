@@ -7,6 +7,7 @@ export interface MenajeVariante {
   color?: unknown;
   medidas?: unknown;
   caracteristicas?: unknown;
+  origen?: unknown;
 }
 
 export function esMenaje(categoria: string | null | undefined): boolean {
@@ -20,7 +21,13 @@ export function textoMenaje(value: unknown): string | null {
 }
 
 export function claveVarianteMenaje(variante: MenajeVariante): string {
-  return [variante.material, variante.color, variante.medidas, variante.caracteristicas]
+  return [
+    variante.material,
+    variante.color,
+    variante.medidas,
+    variante.caracteristicas,
+    variante.origen,
+  ]
     .map((part) => (textoMenaje(part) ?? "").toLocaleLowerCase("es"))
     .join("\u0000");
 }
@@ -38,6 +45,7 @@ export function completarPayloadMenaje(
     nombre?: string;
     observacion?: string | null;
     estado_bien?: unknown;
+    origen?: "CDSP" | "ASOCIACION" | null;
   },
 ): void {
   if (!esMenaje(input.categoria)) return;
@@ -49,6 +57,9 @@ export function completarPayloadMenaje(
   if ("caracteristicas" in input) payload.caracteristicas = textoMenaje(input.caracteristicas);
   if ("observacion" in input) payload.observacion = textoMenaje(input.observacion);
   if ("estado_bien" in input) payload.estado_bien = input.estado_bien ?? null;
+  if ("origen" in input) {
+    payload.origen = input.origen === "CDSP" || input.origen === "ASOCIACION" ? input.origen : null;
+  }
 }
 
 /** Si el payload no trae el campo, se conserva el valor ya guardado. */
@@ -62,6 +73,7 @@ export function varianteMenajeEfectiva(
     medidas: "medidas" in payload ? payload.medidas : existing?.medidas,
     caracteristicas:
       "caracteristicas" in payload ? payload.caracteristicas : existing?.caracteristicas,
+    origen: "origen" in payload ? payload.origen : existing?.origen,
   };
 }
 
@@ -192,7 +204,7 @@ export async function insertarOSumarMenaje(
 
   let query = supabase
     .from("activos")
-    .select("id, cantidad, material, color, medidas, caracteristicas")
+    .select("id, cantidad, material, color, medidas, caracteristicas, origen")
     .eq("entidad_id", args.entidadId)
     .eq("codigo_catalogo", args.codigoCatalogo)
     .eq("categoria", "MENAJE")
@@ -263,7 +275,7 @@ export async function fusionarMenajeSiHayOtro(
 
   let query = supabase
     .from("activos")
-    .select("id, cantidad, material, color, medidas, caracteristicas")
+    .select("id, cantidad, material, color, medidas, caracteristicas, origen")
     .eq("entidad_id", args.entidadId)
     .eq("codigo_catalogo", args.codigoCatalogo)
     .eq("categoria", "MENAJE")

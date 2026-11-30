@@ -56,7 +56,7 @@ BEGIN
     count(DISTINCT trim(a.nombre))::INTEGER,
     count(DISTINCT a.estado_registro)::INTEGER,
     count(*) FILTER (WHERE a.estado_registro = 'DADO_DE_BAJA')::INTEGER,
-    min(a.entidad_id),
+    min(a.entidad_id::text)::uuid,
     min(trim(a.nombre)),
     min(a.estado_registro)
   INTO

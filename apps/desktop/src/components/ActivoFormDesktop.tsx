@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CatalogoNacional, CategoriaBien } from "@inventario/types";
+import type { CatalogoNacional, CategoriaBien, OrigenBien } from "@inventario/types";
 import type { ActivoEditScope } from "@inventario/ui/panel";
 import {
   ACTIVO_COMPROBANTE_ACCEPT,
@@ -65,6 +65,7 @@ import {
   parseCatalogoNacionalAltaPrefill,
   PorcentajeInput,
   Select,
+  OrigenBienField,
   Textarea,
 } from "@inventario/ui";
 import { panelFieldsetClass, panelLegendClass, panelModalClass, fechaAdquisicionToneClass } from "@inventario/ui/panel";
@@ -197,6 +198,7 @@ export function ActivoFormDesktop({
   const [estadoBien, setEstadoBien] = useState<"BUENO" | "REGULAR" | "MALO" | null>(
     activo?.estado_bien ?? null,
   );
+  const [origen, setOrigen] = useState<OrigenBien | null>(activo?.origen ?? null);
 
   const searchCatalogoByCategoria = useCallback(
     (query: string, limit?: number) =>
@@ -827,6 +829,7 @@ export function ActivoFormDesktop({
       categoria,
       cantidad: esMenajeCategoria ? Number(cantidad) : undefined,
       estado_bien: estadoBien,
+      origen,
       marca: marca.trim(),
       modelo: modelo.trim(),
       serie: serie.trim(),
@@ -899,6 +902,7 @@ export function ActivoFormDesktop({
         medidas: medidas.trim() || null,
         caracteristicas: detalle.trim() || null,
         estado_bien: estadoBien,
+        origen,
         valor_adquisicion: payload.valor_adquisicion ?? null,
         valor_es_mercado: payload.valor_es_mercado,
         fecha_adquisicion: payload.fecha_adquisicion ?? null,
@@ -1031,6 +1035,7 @@ export function ActivoFormDesktop({
         medida_altura: activo?.medida_altura ?? null,
         depreciacion: payload.depreciacion ?? null,
         observacion: payload.observacion ?? null,
+        origen: payload.origen ?? null,
         responsable: activo?.responsable ?? null,
         valor_es_mercado: payload.valor_es_mercado ?? false,
         estado_registro:
@@ -1096,6 +1101,7 @@ export function ActivoFormDesktop({
         medidas: medidas.trim() || null,
         caracteristicas: detalle.trim() || null,
         estado_bien: estadoBien,
+        origen,
         valor_adquisicion: payload.valor_adquisicion ?? null,
         valor_es_mercado: payload.valor_es_mercado,
         fecha_adquisicion: payload.fecha_adquisicion ?? null,
@@ -1598,6 +1604,7 @@ export function ActivoFormDesktop({
                 ]}
               />
             </div>
+            <OrigenBienField id="origen_bulk" value={origen} onChange={setOrigen} />
           </fieldset>
 
           <fieldset className={panelFieldsetClass}>
@@ -1955,6 +1962,7 @@ export function ActivoFormDesktop({
             ]}
           />
         </div>
+        <OrigenBienField id="origen" value={origen} onChange={setOrigen} />
         <div className="space-y-2 border-t border-border/50 pt-4">
           <Label>Nombre consolidado</Label>
           <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">

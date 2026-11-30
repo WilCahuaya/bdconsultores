@@ -16,7 +16,7 @@ import {
   valorActivoEfectivo,
 } from "@inventario/types";
 import { cn } from "./components";
-import { EstadoBienBadge, fechaAdquisicionToneClass, inventarioDepreciacionFila } from "./inventario-table-cells";
+import { EstadoBienBadge, OrigenBienBadge, fechaAdquisicionToneClass, inventarioDepreciacionFila } from "./inventario-table-cells";
 import { ObservacionActivoDisplay } from "./observacion-activo-display";
 import { Sheet } from "./sheet";
 
@@ -337,6 +337,7 @@ export function ActivoDetalleSheet({
             hideIfEmpty={false}
           />
           <DetalleField label="Responsable" value={activo.responsable} hideIfEmpty={false} />
+          <DetalleField label="Origen" value={<OrigenBienBadge origen={activo.origen} />} hideIfEmpty={false} />
           <DetalleField
             label="Cuenta contable"
             value={cuentaContable !== "—" ? cuentaContable : undefined}

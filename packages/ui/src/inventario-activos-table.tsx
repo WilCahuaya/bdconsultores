@@ -25,6 +25,7 @@ import {
 } from "./inventario-table-cols";
 import {
   EstadoBienBadge,
+  OrigenBienBadge,
   InventarioCategoriaCell,
   InventarioEstadoRegistroFilaHint,
   InventarioCodigoCellContent,
@@ -462,6 +463,7 @@ function TotalsFooter({
         </td>
         <td className={tdTotalBase} />
         <td className={tdTotalBase} />
+        <td className={tdTotalBase} />
         {mostrarUbicacion && <td className={tdTotalBase} />}
         <td className={tdTotalBase} />
       </tr>
@@ -650,6 +652,9 @@ function FullTableBody<T extends Activo>({
             <InventarioTextCell className="text-right tabular-nums font-semibold text-primary">
               {valorNeto != null ? `S/ ${formatMonedaPE(valorNeto)}` : ""}
             </InventarioTextCell>
+            <td className={`${tdBase} text-center`}>
+              <OrigenBienBadge origen={activo.origen} />
+            </td>
             <ObservacionCell observacion={activo.observacion} lineClamp2 />
             {renderComprobante(activo, { columnFiltered: compOn })}
             {mostrarUbicacion && (
@@ -946,6 +951,9 @@ export function ActivosInventarioTable<T extends Activo>(props: ActivosInventari
               )}
               <Th className={inventarioThAccent} multiline title="Valor neto">
                 Valor neto
+              </Th>
+              <Th multiline className={`${inventarioThStd} normal-case`} title="CDSP o Asociación">
+                Origen
               </Th>
               <Th multiline className={`${inventarioThStd} normal-case`}>
                 Observación

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { Activo, CategoriaBien, EstadoBien } from "@inventario/types";
+import type { Activo, CategoriaBien, EstadoBien, OrigenBien } from "@inventario/types";
 import {
   buildDescripcionBien,
   descripcionMenaje,
@@ -12,6 +12,7 @@ import {
   valorActivoEfectivo,
   categoriaBienLetra,
   estadoBienLabel,
+  origenBienLabel,
   formatActivoCodigoDisplay,
   formatCuentaContableDisplay,
   formatFechaISOToCortoES,
@@ -177,6 +178,28 @@ export const inventarioThStd =
 
 export const inventarioThAccent =
   "inventario-th-accent max-w-0 border-b border-r border-border/50 px-2.5 py-2 text-center align-middle text-[11px] font-semibold uppercase tracking-wide text-primary last:border-r-0";
+
+export function OrigenBienBadge({ origen }: { origen?: OrigenBien | null }) {
+  if (origen !== "CDSP" && origen !== "ASOCIACION") {
+    return (
+      <span className="inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-semibold text-muted-foreground sm:text-xs">
+        —
+      </span>
+    );
+  }
+  const className =
+    origen === "CDSP"
+      ? "bg-sky-500/15 text-sky-800 dark:text-sky-300"
+      : "bg-violet-500/15 text-violet-800 dark:text-violet-300";
+
+  return (
+    <span
+      className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase sm:text-xs ${className}`}
+    >
+      {origenBienLabel(origen)}
+    </span>
+  );
+}
 
 export function EstadoBienBadge({ estado }: { estado: EstadoBien | null | undefined }) {
   if (!estado) {

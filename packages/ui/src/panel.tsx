@@ -293,6 +293,7 @@ export {
 } from "./inventario-activos-table";
 export {
   EstadoBienBadge,
+  OrigenBienBadge,
   InventarioTablaLeyenda,
   INVENTARIO_TABLA_LEYENDA,
   ValorBienCell,

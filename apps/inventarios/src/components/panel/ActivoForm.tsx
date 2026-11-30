@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Activo, Ambiente, CatalogoNacional, CategoriaBien, Entidad, Sede } from "@inventario/types";
+import type { Activo, Ambiente, CatalogoNacional, CategoriaBien, Entidad, OrigenBien, Sede } from "@inventario/types";
 import { rutaUbicacionFisica } from "@inventario/types";
 import {
   ACTIVO_COMPROBANTE_ACCEPT,
@@ -69,6 +69,7 @@ import {
   parseCatalogoNacionalAltaPrefill,
   PorcentajeInput,
   Select,
+  OrigenBienField,
   Textarea,
 } from "@inventario/ui";
 import { fechaAdquisicionToneClass } from "@inventario/ui/panel";
@@ -300,6 +301,7 @@ export function ActivoForm({
     }
   }
   const [estadoBien, setEstadoBien] = useState<"BUENO" | "REGULAR" | "MALO" | null>(null);
+  const [origen, setOrigen] = useState<OrigenBien | null>(null);
   const [marca, setMarca] = useState("");
   const [modelo, setModelo] = useState("");
   const [serie, setSerie] = useState("");
@@ -403,6 +405,7 @@ export function ActivoForm({
     setCategoria(activo.categoria);
     setCantidad(activo.cantidad != null ? String(activo.cantidad) : "1");
     setEstadoBien(activo.estado_bien);
+    setOrigen(activo.origen ?? null);
     setMarca(activo.marca ?? "");
     setModelo(activo.modelo ?? "");
     setSerie(activo.serie ?? "");
@@ -779,6 +782,7 @@ export function ActivoForm({
     setCategoria("ACTIVO");
     setCantidad("1");
     setEstadoBien(null);
+    setOrigen(null);
     setMarca("");
     setModelo("");
     setSerie("");
@@ -899,6 +903,7 @@ export function ActivoForm({
       if (esEdicionSeleccion) {
         const result = await updateActivosSeleccion(seleccionIds, {
           estado_bien: estadoBien,
+          origen,
           ...(aplicarObservacionAdminLote
             ? { observacion_admin: observacionAdmin.trim() || null }
             : {}),
@@ -941,6 +946,7 @@ export function ActivoForm({
             sede_id: sedeId,
             ambiente_id: ambienteId,
             estado_bien: estadoBien,
+            origen,
             ...(aplicarObservacionAdminLote
               ? { observacion_admin: observacionAdmin.trim() || null }
               : {}),
@@ -953,6 +959,7 @@ export function ActivoForm({
             sede_id: sedeId,
             ambiente_id: ambienteId,
             estado_bien: estadoBien,
+            origen,
             observacion_admin: observacionAdmin,
           });
 
@@ -1108,6 +1115,7 @@ export function ActivoForm({
       categoria,
       cantidad: esMenajeCategoria ? Number(cantidad) : undefined,
       estado_bien: estadoBien,
+      origen,
       marca: marca.trim(),
       modelo: modelo.trim(),
       serie: serie.trim(),
@@ -1167,6 +1175,7 @@ export function ActivoForm({
         medidas: medidas.trim() || null,
         caracteristicas: detalle.trim() || null,
         estado_bien: estadoBien,
+        origen,
         valor_adquisicion: payload.valor_adquisicion ?? null,
         valor_es_mercado: payload.valor_es_mercado,
         fecha_adquisicion: payload.fecha_adquisicion ?? null,
@@ -1740,6 +1749,7 @@ export function ActivoForm({
                 ]}
               />
             </div>
+            <OrigenBienField id="origen_bulk" value={origen} onChange={setOrigen} />
           </fieldset>
 
           <fieldset className={panelFieldsetClass}>
@@ -2149,6 +2159,7 @@ export function ActivoForm({
             ]}
           />
         </div>
+        <OrigenBienField id="origen" value={origen} onChange={setOrigen} />
         <div className="space-y-2 border-t border-border/50 pt-4">
           <Label>Nombre consolidado</Label>
           <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
@@ -2565,6 +2576,7 @@ export function ActivoForm({
                 ]}
               />
             </div>
+            <OrigenBienField id="origen_admin" value={origen} onChange={setOrigen} />
           </fieldset>
 
           <fieldset className={fieldsetWide}>

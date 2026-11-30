@@ -9,6 +9,7 @@ import {
   adjuntarComprobantesMenaje,
   rutasPdfComprobantesMenaje,
   varianteMenajeEfectiva,
+  origenConservado,
   traducirErrorMenaje,
   attachCatalogoNacionalPorCodigo,
   codigoBarrasLookupVariants,
@@ -28,7 +29,7 @@ import {
   parseCodigosBarrasInputDetailed,
   matchesCodigoBarrasQuery,
 } from "@inventario/types";
-import type { Activo, CategoriaBien, EstadoBien, EstadoRegistro } from "@inventario/types";
+import type { Activo, CategoriaBien, EstadoBien, EstadoRegistro, OrigenBien } from "@inventario/types";
 import { rutaUbicacionFisica } from "@inventario/types";
 import { fetchProfile } from "./profile";
 import { getSupabaseClient } from "./supabase";
@@ -110,6 +111,7 @@ export interface CreateActivoInput {
   medidas?: string | null;
   depreciacion?: string | null;
   observacion?: string | null;
+  origen?: OrigenBien | null;
   valor_adquisicion?: number | null;
   valor_es_mercado?: boolean;
   fecha_adquisicion?: string | null;
@@ -517,6 +519,7 @@ export async function createActivo(
     medidas: input.medidas?.trim() || null,
     depreciacion: input.depreciacion?.trim() || null,
     observacion: input.observacion?.trim() || null,
+    origen: input.origen ?? null,
     responsable,
     valor_adquisicion: input.valor_adquisicion ?? null,
     valor_es_mercado: input.valor_es_mercado ?? false,
@@ -628,7 +631,7 @@ export async function updateActivo(
   const { data: existing } = await supabase
     .from("activos")
     .select(
-      "entidad_id, sede_id, ambiente_id, estado_registro, posible_ambiente_id, estado_bien, observacion, material, color, medidas, caracteristicas, categoria, codigo_catalogo, nombre, nombre_etiqueta, descripcion, marca, modelo, serie, depreciacion, valor_adquisicion, valor_es_mercado, fecha_adquisicion, fecha_inicio_depreciacion, incremento_detalle, valor_incremento, vida_util_meses, comprobante_serie",
+      "entidad_id, sede_id, ambiente_id, estado_registro, posible_ambiente_id, estado_bien, observacion, origen, material, color, medidas, caracteristicas, categoria, codigo_catalogo, nombre, nombre_etiqueta, descripcion, marca, modelo, serie, depreciacion, valor_adquisicion, valor_es_mercado, fecha_adquisicion, fecha_inicio_depreciacion, incremento_detalle, valor_incremento, vida_util_meses, comprobante_serie",
     )
     .eq("id", activoId)
     .maybeSingle();
@@ -666,6 +669,7 @@ export async function updateActivo(
     ...(input.material != null ? { material: input.material.trim() || null } : {}),
     medidas: textoConservado(input.medidas, colTexto(existing ?? {}, "medidas")),
     depreciacion: textoConservado(input.depreciacion, colTexto(existing ?? {}, "depreciacion")),
+    origen: origenConservado(input, colTexto(existing ?? {}, "origen")),
     observacion: textoConservado(input.observacion, colTexto(existing ?? {}, "observacion")),
     responsable,
     valor_adquisicion: valorConservado(
@@ -1437,6 +1441,7 @@ export async function createActivosSimilares(
         medidas: template.medidas ?? undefined,
         depreciacion: template.depreciacion ?? undefined,
         observacion: template.observacion ?? undefined,
+        origen: template.origen ?? null,
         valor_adquisicion: template.valor_adquisicion ?? undefined,
         valor_es_mercado: template.valor_es_mercado ?? undefined,
         fecha_adquisicion: template.fecha_adquisicion ?? undefined,

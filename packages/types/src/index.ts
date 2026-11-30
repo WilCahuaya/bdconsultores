@@ -36,6 +36,28 @@ export function buildAmbientePreregistroNombre(year = new Date().getFullYear()):
 /** Estado físico del bien */
 export type EstadoBien = "BUENO" | "REGULAR" | "MALO";
 
+/** Titular del bien. Independiente del texto de observación. */
+export type OrigenBien = "CDSP" | "ASOCIACION";
+
+export function esOrigenBien(value: unknown): value is OrigenBien {
+  return value === "CDSP" || value === "ASOCIACION";
+}
+
+export function origenBienLabel(origen: OrigenBien | null | undefined): string {
+  if (origen === "CDSP") return "CDSP";
+  if (origen === "ASOCIACION") return "Asociación";
+  return "—";
+}
+
+/** Si el formulario no envía origen, se conserva el valor guardado. */
+export function origenConservado(
+  input: { origen?: OrigenBien | null },
+  actual: unknown,
+): OrigenBien | null {
+  if (input.origen !== undefined) return input.origen;
+  return esOrigenBien(actual) ? actual : null;
+}
+
 /** Categoría contable del bien. Menaje es stock por ambiente, sin etiqueta. */
 export type CategoriaBien = "ACTIVO" | "CUENTA_ORDEN" | "MENAJE";
 
@@ -554,6 +576,8 @@ export interface Activo {
   medida_altura: number | null;
   depreciacion: string | null;
   observacion: string | null;
+  /** CDSP o Asociación. La observación no se modifica al asignarlo. */
+  origen?: OrigenBien | null;
   responsable: string | null;
   valor_es_mercado: boolean;
   estado_registro: EstadoRegistro;
@@ -629,6 +653,7 @@ export interface UpdateActivosSimilaresInput {
   comprobante_path?: string | null;
   foto_path?: string | null;
   observacion?: string | null;
+  origen?: OrigenBien | null;
   /** Solo admin en bien REGISTRADO: se fusiona con la observación del contador. */
   observacion_admin?: string | null;
   /** Solo admin: mover todo el lote de ubicación. */

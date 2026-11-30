@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Activo, CategoriaBien, EstadoBien, EstadoRegistro } from "@inventario/types";
+import type { Activo, CategoriaBien, EstadoBien, EstadoRegistro, OrigenBien } from "@inventario/types";
 import { rutaUbicacionFisica } from "@inventario/types";
 import {
   MAX_ACTIVOS_SIMILARES_CANTIDAD,
@@ -21,6 +21,7 @@ import {
   resolveObservacionAdmin,
   mergeObservacionActivo,
   splitObservacionActivo,
+  origenConservado,
   type ActivosSimilaresPreview,
   type CreateActivosSimilaresResult,
   type EjemplaresSimilaresResumen,
@@ -56,6 +57,7 @@ export interface CreateActivoInput {
   medida_altura?: number;
   depreciacion?: string | null;
   observacion?: string | null;
+  origen?: OrigenBien | null;
   responsable?: string;
   valor_adquisicion?: number | null;
   valor_es_mercado?: boolean;
@@ -213,6 +215,7 @@ export async function createActivo(input: CreateActivoInput) {
     medida_ancho: input.medida_ancho ?? null,
     medida_altura: input.medida_altura ?? null,
     observacion: input.observacion?.trim() || null,
+    origen: input.origen ?? null,
     responsable,
     valor_adquisicion: input.valor_adquisicion ?? null,
     valor_es_mercado: input.valor_es_mercado ?? false,
@@ -380,7 +383,7 @@ export async function updateActivo(activoId: string, input: UpdateActivoInput) {
   const { data: existing, error: fetchError } = await supabase
     .from("activos")
     .select(
-      "entidad_id, sede_id, ambiente_id, posible_ambiente_id, estado_registro, estado_bien, observacion, material, color, medidas, caracteristicas, categoria, codigo_catalogo, nombre, nombre_etiqueta, descripcion, marca, modelo, serie, medida_largo, medida_ancho, medida_altura, depreciacion, valor_adquisicion, valor_es_mercado, fecha_adquisicion, fecha_inicio_depreciacion, incremento_detalle, valor_incremento, vida_util_meses, comprobante_serie",
+      "entidad_id, sede_id, ambiente_id, posible_ambiente_id, estado_registro, estado_bien, observacion, origen, material, color, medidas, caracteristicas, categoria, codigo_catalogo, nombre, nombre_etiqueta, descripcion, marca, modelo, serie, medida_largo, medida_ancho, medida_altura, depreciacion, valor_adquisicion, valor_es_mercado, fecha_adquisicion, fecha_inicio_depreciacion, incremento_detalle, valor_incremento, vida_util_meses, comprobante_serie",
     )
     .eq("id", activoId)
     .maybeSingle();
@@ -482,6 +485,7 @@ export async function updateActivo(activoId: string, input: UpdateActivoInput) {
         medida_ancho: valorConservado(input.medida_ancho, colValor<number>(existing, "medida_ancho")),
         medida_altura: valorConservado(input.medida_altura, colValor<number>(existing, "medida_altura")),
         depreciacion: null,
+        origen: origenConservado(input, colTexto(existing, "origen")),
         observacion: observacionConservada(
           input,
           colTexto(existing, "observacion"),
@@ -561,6 +565,7 @@ export async function updateActivo(activoId: string, input: UpdateActivoInput) {
         ambiente_id: ambienteId,
         responsable,
         estado_bien: estadoNuevo,
+        origen: origenConservado(input, colTexto(existing, "origen")),
         observacion,
         updated_by: profile.id,
       };
@@ -591,6 +596,7 @@ export async function updateActivo(activoId: string, input: UpdateActivoInput) {
         medida_ancho: valorConservado(input.medida_ancho, colValor<number>(existing, "medida_ancho")),
         medida_altura: valorConservado(input.medida_altura, colValor<number>(existing, "medida_altura")),
         depreciacion: textoConservado(input.depreciacion, colTexto(existing, "depreciacion")),
+        origen: origenConservado(input, colTexto(existing, "origen")),
         observacion: observacionConservada(input, colTexto(existing, "observacion"), estadoAnterior, estadoNuevo),
         responsable,
         valor_adquisicion: valorConservado(
@@ -648,6 +654,7 @@ export async function updateActivo(activoId: string, input: UpdateActivoInput) {
         medida_ancho: valorConservado(input.medida_ancho, colValor<number>(existing, "medida_ancho")),
         medida_altura: valorConservado(input.medida_altura, colValor<number>(existing, "medida_altura")),
         depreciacion: textoConservado(input.depreciacion, colTexto(existing, "depreciacion")),
+        origen: origenConservado(input, colTexto(existing, "origen")),
         observacion: observacionConservada(input, colTexto(existing, "observacion"), estadoAnterior, estadoNuevo),
         responsable,
         valor_adquisicion: valorConservado(

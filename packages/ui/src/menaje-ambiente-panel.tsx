@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { CatalogoNacional, EstadoBien, MenajeComprobante } from "@inventario/types";
+import type { CatalogoNacional, EstadoBien, MenajeComprobante, OrigenBien } from "@inventario/types";
 import {
   ACTIVO_COMPROBANTE_ACCEPT,
   claveVarianteMenaje,
@@ -19,7 +19,7 @@ import { CatalogoPicker } from "./catalogo-picker";
 import { Button, FileInput, Input, Label, Textarea } from "./components";
 import { FechaDdMmYyyyInput } from "./fecha-dd-mm-yyyy-input";
 import { ConfirmDialog } from "./confirm-dialog";
-import { EstadoBienBadge } from "./inventario-table-cells";
+import { EstadoBienBadge, OrigenBienBadge } from "./inventario-table-cells";
 import { DeleteIcon, PanelIconAction } from "./panel-action-buttons";
 import { EditIcon } from "./panel";
 import { PanelViewToggle, useStoredViewMode } from "./panel-view-toggle";
@@ -43,6 +43,7 @@ export interface MenajeLinea {
   medidas?: string | null;
   caracteristicas?: string | null;
   estado_bien?: EstadoBien | null;
+  origen?: OrigenBien | null;
   observacion?: string | null;
   comprobantes?: MenajeComprobante[];
 }
@@ -81,6 +82,7 @@ export interface MenajeGuardadoInput {
   medidas: string;
   caracteristicas: string;
   estado_bien: EstadoBien | null;
+  origen: OrigenBien | null;
   observacion: string;
   comprobanteNuevo: MenajeComprobanteNuevo | null;
   comprobantesCambio: MenajeComprobanteCambio[];
@@ -115,6 +117,7 @@ interface MenajeFormValues {
   color: string;
   caracteristicas: string;
   estadoBien: string;
+  origen: OrigenBien | "";
   observacion: string;
   precio: string;
   fecha: string;
@@ -139,6 +142,7 @@ const FORM_VACIO: MenajeFormValues = {
   color: "",
   caracteristicas: "",
   estadoBien: "",
+  origen: "",
   observacion: "",
   precio: "",
   fecha: "",
@@ -161,6 +165,7 @@ function formDesdeLinea(linea: MenajeLinea): MenajeFormValues {
     color: linea.color ?? "",
     caracteristicas: linea.caracteristicas ?? "",
     estadoBien: linea.estado_bien ?? "",
+    origen: linea.origen === "CDSP" || linea.origen === "ASOCIACION" ? linea.origen : "",
     observacion: linea.observacion ?? "",
     precio: "",
     fecha: "",
@@ -454,6 +459,20 @@ function MenajeCampos({
           onChange={(value) => patch({ estadoBien: value })}
         />
       </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-origen`}>Origen</Label>
+        <Select
+          id={`${idPrefix}-origen`}
+          value={values.origen}
+          disabled={disabled}
+          options={[
+            { value: "", label: "Sin especificar" },
+            { value: "CDSP", label: "CDSP" },
+            { value: "ASOCIACION", label: "Asociación" },
+          ]}
+          onChange={(value) => patch({ origen: value === "CDSP" || value === "ASOCIACION" ? value : "" })}
+        />
+      </div>
       <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
         <Label htmlFor={`${idPrefix}-observacion`}>Observación</Label>
         <Textarea
@@ -633,6 +652,7 @@ function valoresAGuardado(
       caracteristicas: values.caracteristicas.trim(),
       estado_bien:
         estado === "BUENO" || estado === "REGULAR" || estado === "MALO" ? estado : null,
+      origen: values.origen === "CDSP" || values.origen === "ASOCIACION" ? values.origen : null,
       observacion: values.observacion.trim(),
       comprobanteNuevo,
       comprobantesCambio,
@@ -1180,7 +1200,10 @@ export function MenajeAmbientePanel({
                       <p className="font-medium leading-snug">{linea.nombre}</p>
                       <p className="font-mono text-xs text-muted-foreground">{linea.codigo_catalogo}</p>
                     </div>
-                    <EstadoBienBadge estado={linea.estado_bien} />
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <EstadoBienBadge estado={linea.estado_bien} />
+                      <OrigenBienBadge origen={linea.origen} />
+                    </div>
                   </div>
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
                     <div>
@@ -1370,7 +1393,10 @@ export function MenajeAmbientePanel({
                       <td className="px-3 py-2">{linea.color?.trim() || "—"}</td>
                       <td className="px-3 py-2">{linea.caracteristicas?.trim() || "—"}</td>
                       <td className="whitespace-nowrap px-3 py-2">
-                        <EstadoBienBadge estado={linea.estado_bien} />
+                        <div className="flex flex-col items-start gap-1">
+                          <EstadoBienBadge estado={linea.estado_bien} />
+                          <OrigenBienBadge origen={linea.origen} />
+                        </div>
                       </td>
                       <td className="px-3 py-2">{linea.observacion?.trim() || "—"}</td>
                       <td className="whitespace-nowrap px-3 py-2 tabular-nums">

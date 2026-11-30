@@ -17,7 +17,8 @@ export const INVENTARIO_TABLE_COL_WIDTHS_PCT = [
   3.2, // Periodo
   5, // Dep. acum.
   5, // Valor neto
-  9, // Observación
+  4, // Origen
+  5, // Observación
   5.5, // CP
   9.3, // Acciones
 ] as const;
@@ -38,7 +39,8 @@ export const INVENTARIO_TABLE_COMPACT_COL_WIDTHS_PCT = [
   6, // Estado
   7, // Precio PA/VM
   6, // Valor neto
-  9, // Observación
+  4, // Origen
+  5, // Observación
   4, // CP
   11, // Acciones
 ] as const;
@@ -62,7 +64,8 @@ export const INVENTARIO_TABLE_PREREGISTRO_COL_WIDTHS_PCT = [
   7, // Cuenta contable
   6, // Estado
   7, // Precio
-  12, // Observación
+  5, // Origen
+  7, // Observación
   5, // Acciones
 ] as const;
 
@@ -88,7 +91,8 @@ export const INVENTARIO_TABLE_FULL_PREREGISTRO_COL_WIDTHS_PCT = [
   3, // Periodo
   4.8, // Dep. acum.
   4.8, // Valor neto
-  5, // Observación
+  2.5, // Origen
+  2.5, // Observación
   5.2, // CP
   8, // Acciones
 ] as const;
@@ -111,6 +115,7 @@ export const INVENTARIO_TABLE_ADMIN_COL_WIDTHS_PX = [
   84, // Estado
   118, // Importe PA/VM
   118, // Valor neto
+  96, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -134,6 +139,7 @@ export const INVENTARIO_TABLE_ADMIN_PREREGISTRO_COL_WIDTHS_PX = [
   84, // Estado
   118, // Importe PA/VM
   118, // Valor neto
+  96, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -174,6 +180,7 @@ export const INVENTARIO_TABLE_COL_WIDTHS_PX = [
   72, // Periodo
   118, // Dep. acum.
   118, // Valor neto
+  96, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -217,6 +224,7 @@ export const INVENTARIO_TABLE_COMPACT_COL_WIDTHS_PX = [
   84, // Estado
   118, // Precio PA/VM
   118, // Valor neto
+  96, // Origen
   120, // Observación
   130, // CP
   112, // Acciones
@@ -237,6 +245,7 @@ export const INVENTARIO_TABLE_PREREGISTRO_COL_WIDTHS_PX = [
   148, // Cuenta contable
   84, // Estado
   118, // Precio
+  96, // Origen
   120, // Observación
   112, // Acciones
 ] as const;
@@ -260,6 +269,7 @@ export const INVENTARIO_TABLE_FULL_PREREGISTRO_COL_WIDTHS_PX = [
   72, // Periodo
   118, // Dep. acum.
   118, // Valor neto
+  96, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -304,7 +314,7 @@ export function inventarioFechaColIndex(modoPreregistro: boolean, withSelection:
 }
 
 export function inventarioComprobanteColIndex(modoPreregistro: boolean, withSelection: boolean): number {
-  const base = 18 + (modoPreregistro ? 1 : 0);
+  const base = 19 + (modoPreregistro ? 1 : 0);
   return withSelection ? base + 1 : base;
 }
 

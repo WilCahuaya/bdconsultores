@@ -42,3 +42,4 @@ export * from "./eliminar-activos-por-codigos-dialog";
 export * from "./import-progress-bar";
 export * from "./toast";
 export * from "./observacion-activo-display";
+export * from "./origen-bien-field";
