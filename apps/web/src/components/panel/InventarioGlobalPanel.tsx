@@ -85,6 +85,8 @@ interface InventarioGlobalPanelProps {
   entityPageHref?: string;
   /** Abre el diálogo de eliminación por códigos (inventario de entidad, contador). */
   onOpenEliminarPorCodigos?: () => void;
+  /** Administrador con permiso para cambiar bienes ya registrados. */
+  puedeEditar?: boolean;
 }
 
 type FiltroInventario = "" | EstadoRegistro | "PENDIENTE_VISITA";
@@ -106,8 +108,10 @@ export function InventarioGlobalPanel({
   embeddedInEntityPage = false,
   entityPageHref,
   onOpenEliminarPorCodigos,
+  puedeEditar = false,
 }: InventarioGlobalPanelProps) {
   const isAdmin = mode === "admin";
+  const adminSoloPreregistro = isAdmin && !puedeEditar;
   const hasFixedEntidad = Boolean(fixedEntidadId);
   const router = useRouter();
   const { pushToast } = useToast();
@@ -585,6 +589,7 @@ export function InventarioGlobalPanel({
           gestionPreregistros={puedeGestionarPreregistros ? gestionPreregistrosConfig : undefined}
           onActivoEliminado={(id) => quitarActivos([id])}
           modoAdmin={isAdmin}
+          limitarAdminAPreregistro={adminSoloPreregistro}
           mostrarEstadoRegistro={isAdmin}
           mostrarUbicacion
           ubicacionMultiplesSedes={ubicacionMultiplesSedes}

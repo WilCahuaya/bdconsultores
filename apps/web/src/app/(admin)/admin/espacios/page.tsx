@@ -32,6 +32,7 @@ export default async function AdminEspaciosPage() {
 
   return (
     <AdminAmbientesPanel
+      puedeEditar={profile.puede_editar === true}
       entidad={entidad}
       ambientes={ambientes}
       sedes={sedes}

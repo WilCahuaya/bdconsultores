@@ -16,6 +16,7 @@ import {
   RESPONSABLE_CARGO_DEFAULT,
   validarCreateResponsableInput,
   validarResponsableEmail,
+  rechazoCambioAdmin,
   validarResponsableTelefono,
 } from "@inventario/types";
 import { syncAdminResponsableForEntidad } from "@/lib/responsables-admin-sync";
@@ -31,7 +32,11 @@ async function assertCanManageEntidad(entidadId: string) {
   const profile = await getProfile();
   if (!profile) throw new Error("Sesión no válida.");
   if (profile.rol === "CONTADOR") return profile;
-  if (profile.rol === "ADMIN_ENTIDAD" && profile.entidad_id === entidadId) return profile;
+  if (profile.rol === "ADMIN_ENTIDAD" && profile.entidad_id === entidadId) {
+    const bloqueo = rechazoCambioAdmin(profile);
+    if (bloqueo) throw new Error(bloqueo);
+    return profile;
+  }
   throw new Error("No autorizado.");
 }
 

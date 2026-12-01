@@ -6,6 +6,7 @@ import {
   deleteUsuario,
   inviteContador,
   resendInvitacionUsuario,
+  setPuedeEditar,
   setUsuarioActivo,
 } from "@/lib/actions/usuarios";
 
@@ -24,6 +25,7 @@ export function UsuariosPageClient({ usuarios, currentUserId }: UsuariosPageClie
       onInviteContador={inviteContador}
       onResendInvitacion={resendInvitacionUsuario}
       onSetUsuarioActivo={setUsuarioActivo}
+      onSetPuedeEditar={setPuedeEditar}
       onDeleteUsuario={deleteUsuario}
       onRefresh={() => router.refresh()}
     />

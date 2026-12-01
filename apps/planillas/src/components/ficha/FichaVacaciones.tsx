@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ConfirmDialog, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { OpcionSepararPaginas, useSepararPaginas } from "@/components/ficha/OpcionSepararPaginas";
 import { panelCardClass } from "@inventario/ui/panel";
 import { addVacacion, crearDocumentoVacacion, deleteVacacion, type VacacionRow } from "@/lib/actions/vacaciones";
 import { setDocumentoArchivo, type DocumentoRow } from "@/lib/actions/ficha";
@@ -34,6 +35,7 @@ export function FichaVacaciones({
   const { pushToast } = useToast();
   const [pending, setPending] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const paginas = useSepararPaginas(file);
   const [formKey, setFormKey] = useState(0);
   const [viendo, setViendo] = useState<VacacionRow | null>(null);
   const [eliminando, setEliminando] = useState<VacacionRow | null>(null);
@@ -47,6 +49,12 @@ export function FichaVacaciones({
       pushToast("Suba el documento de respaldo firmado para guardar.", "error");
       return;
     }
+    if (paginas.bloqueado) return;
+    const preparado = await paginas.archivoParaSubir();
+    if (preparado.error || !preparado.file) {
+      pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+      return;
+    }
     setPending(true);
     const creado = await crearDocumentoVacacion(relacionId);
     if (creado.error || !creado.documentoId) {
@@ -54,7 +62,7 @@ export function FichaVacaciones({
       pushToast(creado.error ?? "No se pudo registrar el documento.", "error");
       return;
     }
-    const upload = await uploadDocumentoFile(entidadId, relacionId, creado.documentoId, file);
+    const upload = await uploadDocumentoFile(entidadId, relacionId, creado.documentoId, preparado.file);
     if (upload.error || !upload.path) {
       setPending(false);
       pushToast(upload.error ?? "No se pudo subir el archivo.", "error");
@@ -164,7 +172,7 @@ export function FichaVacaciones({
           <DocumentoPrevisualizacion
             titulo={TIPO_DOCUMENTO_LABEL.VACACIONES_FIRMADO}
             storagePath={null}
-            file={file}
+            file={paginas.vista}
             vacio="Adjunte la solicitud o constancia firmada para poder guardar."
             extra={
               <div className="space-y-4">
@@ -189,10 +197,19 @@ export function FichaVacaciones({
                   disabled={pending}
                   file={file}
                   buttonLabel={file ? "Cambiar respaldo firmado" : "Subir respaldo firmado"}
-                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB. Si viene unido, puede separar las páginas."
                   onFileChange={setFile}
                 />
-                <Button type="submit" disabled={pending || !file}>
+                <OpcionSepararPaginas
+                  file={file}
+                  varias={paginas.varias}
+                  separar={paginas.separar}
+                  onSeparar={paginas.cambiarSeparar}
+                  clave={paginas.clave}
+                  disabled={pending}
+                  onEstado={paginas.setEstado}
+                />
+                <Button type="submit" disabled={pending || !file || paginas.bloqueado}>
                   {pending ? "Guardando…" : "Agregar"}
                 </Button>
               </div>

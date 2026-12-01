@@ -63,6 +63,8 @@ interface ActivosInventarioExcelViewProps {
   ubicacionMultiplesSedes?: boolean;
   emptyActionLabel?: string;
   modoAdmin?: boolean;
+  /** Administrador sin permiso: solo edita y copia preregistros. */
+  limitarAdminAPreregistro?: boolean;
   layout?: "default" | "global-panel";
   bodyScrollRef?: (node: HTMLDivElement | null) => void;
   toolbar?: ReactNode;
@@ -110,6 +112,7 @@ export function ActivosInventarioExcelView({
   ubicacionMultiplesSedes = false,
   emptyActionLabel = "+ Nuevo activo",
   modoAdmin = false,
+  limitarAdminAPreregistro = false,
   layout = "default",
   bodyScrollRef,
   toolbar,
@@ -303,7 +306,8 @@ export function ActivosInventarioExcelView({
         />
       )}
       renderEditar={(activo) =>
-        activo.estado_registro === "DADO_DE_BAJA" ? null : (
+        activo.estado_registro === "DADO_DE_BAJA" ||
+        (limitarAdminAPreregistro && activo.estado_registro !== "PREREGISTRADO") ? null : (
           <ActivoIconButton
             label={editarLabel ?? "Editar activo"}
             variant={activo.estado_registro === "PREREGISTRADO" ? "default" : "primary"}
@@ -478,7 +482,10 @@ export function ActivosInventarioExcelView({
   const mobileCards = (
     <ActivosInventarioMobileCards
       activos={paginated}
-      onEditActivo={onEditActivo}
+      onEditActivo={(activo) => {
+        if (limitarAdminAPreregistro && activo.estado_registro !== "PREREGISTRADO") return;
+        onEditActivo(activo);
+      }}
       onIrAmbiente={onIrAmbiente}
       onActivoEliminado={onActivoEliminado}
       {...accionesProps}

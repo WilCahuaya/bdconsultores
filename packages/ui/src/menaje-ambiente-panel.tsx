@@ -108,6 +108,8 @@ interface MenajeAmbientePanelProps {
   ) => Promise<{ data?: CatalogoNacional; error?: string }>;
   onQuitar?: (linea: MenajeLinea, motivo: string, cantidad: number) => Promise<{ error?: string; aviso?: string }>;
   onEliminar?: (linea: MenajeLinea) => Promise<{ error?: string }>;
+  /** Sin alta, edición, baja ni eliminación. */
+  soloLectura?: boolean;
 }
 
 interface MenajeFormValues {
@@ -773,6 +775,7 @@ export function MenajeAmbientePanel({
   onEliminar,
   onVerComprobante,
   onCrearCatalogo,
+  soloLectura = false,
 }: MenajeAmbientePanelProps) {
   const { pushToast } = useToast();
   const [viewMode, setViewMode] = useStoredViewMode("inventario-view-menaje", "list");
@@ -1126,7 +1129,7 @@ export function MenajeAmbientePanel({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <PanelViewToggle value={viewMode} onChange={setViewMode} listLabel="Tabla" />
-            {altaAbierta || adquisicionLinea ? null : (
+            {soloLectura || altaAbierta || adquisicionLinea ? null : (
               <Button
                 type="button"
                 size="sm"
@@ -1272,6 +1275,7 @@ export function MenajeAmbientePanel({
                       </dd>
                     </div>
                   </dl>
+                  {soloLectura ? null : (
                   <MenajeAcciones
                     nombre={linea.nombre}
                     disabled={guardando}
@@ -1287,6 +1291,7 @@ export function MenajeAmbientePanel({
                         : undefined
                     }
                   />
+                  )}
                 </article>
               );
             })}
@@ -1430,6 +1435,7 @@ export function MenajeAmbientePanel({
                         />
                       </td>
                       <td className="px-3 py-2">
+                        {soloLectura ? null : (
                         <MenajeAcciones
                           nombre={linea.nombre}
                           disabled={guardando}
@@ -1445,6 +1451,7 @@ export function MenajeAmbientePanel({
                               : undefined
                           }
                         />
+                        )}
                       </td>
                     </tr>
                   );

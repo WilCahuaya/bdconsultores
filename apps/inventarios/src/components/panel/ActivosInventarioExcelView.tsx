@@ -38,7 +38,7 @@ import { ComprobanteCell } from "./ComprobanteCell";
 export interface CopiarToolbarState {
   count: number;
   onOpen: () => void;
-  onMover: () => void;
+  onMover?: () => void;
   onEditar?: () => void;
   onMarcarSi?: () => void;
 }
@@ -73,6 +73,8 @@ interface ActivosInventarioExcelViewProps {
   ubicacionMultiplesSedes?: boolean;
   emptyActionLabel?: string;
   modoAdmin?: boolean;
+  /** Administrador sin permiso: solo edita y copia preregistros. */
+  limitarAdminAPreregistro?: boolean;
   layout?: "default" | "global-panel";
   bodyScrollRef?: (node: HTMLDivElement | null) => void;
   toolbar?: ReactNode | ((viewToggle: ReactNode) => ReactNode);
@@ -125,6 +127,7 @@ export function ActivosInventarioExcelView({
   ubicacionMultiplesSedes = false,
   emptyActionLabel = "+ Nuevo activo",
   modoAdmin = false,
+  limitarAdminAPreregistro = false,
   layout = "default",
   bodyScrollRef,
   toolbar,
@@ -324,7 +327,8 @@ export function ActivosInventarioExcelView({
         />
       )}
       renderEditar={(activo) =>
-        activo.estado_registro === "DADO_DE_BAJA" ? null : (
+        activo.estado_registro === "DADO_DE_BAJA" ||
+        (limitarAdminAPreregistro && activo.estado_registro !== "PREREGISTRADO") ? null : (
           <ActivoIconButton
             label={editarLabel ?? "Editar activo"}
             variant={activo.estado_registro === "PREREGISTRADO" ? "default" : "primary"}
@@ -454,13 +458,25 @@ export function ActivosInventarioExcelView({
     onCopiarStateChange({
       count: selectedActivos.length,
       onOpen: openCopiar,
-      onMover: openMover,
+      onMover:
+        limitarAdminAPreregistro &&
+        selectedActivos.some((activo) => activo.estado_registro !== "PREREGISTRADO")
+          ? undefined
+          : openMover,
       onEditar:
-        hayEditarSeleccion && bienesSeleccionMismoNombre(selectedActivos) ? openEditar : undefined,
+        hayEditarSeleccion &&
+        bienesSeleccionMismoNombre(selectedActivos) &&
+        !(
+          limitarAdminAPreregistro &&
+          selectedActivos.some((activo) => activo.estado_registro !== "PREREGISTRADO")
+        )
+          ? openEditar
+          : undefined,
       onMarcarSi: visitaActiva ? () => void marcarSiSeleccion() : undefined,
     });
   }, [
     copiaEnabled,
+    limitarAdminAPreregistro,
     marcarSiSeleccion,
     onCopiarStateChange,
     hayEditarSeleccion,
@@ -553,7 +569,10 @@ export function ActivosInventarioExcelView({
   const mobileCards = (
     <ActivosInventarioMobileCards
       activos={paginated}
-      onEditActivo={onEditActivo}
+      onEditActivo={(activo) => {
+        if (limitarAdminAPreregistro && activo.estado_registro !== "PREREGISTRADO") return;
+        onEditActivo(activo);
+      }}
       onIrAmbiente={onIrAmbiente}
       onActivoEliminado={onActivoEliminado}
       {...accionesProps}

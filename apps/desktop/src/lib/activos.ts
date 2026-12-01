@@ -10,6 +10,7 @@ import {
   rutasPdfComprobantesMenaje,
   varianteMenajeEfectiva,
   origenConservado,
+  rechazoCambioAdmin,
   traducirErrorMenaje,
   attachCatalogoNacionalPorCodigo,
   codigoBarrasLookupVariants,
@@ -491,6 +492,14 @@ export async function createActivo(
     (input.estado_registro === "PREREGISTRADO" ||
       (input.estado_registro !== "REGISTRADO" && !tieneUbicacion));
 
+  if (!esPreregistro) {
+    const profile = await fetchProfile();
+    if (profile) {
+      const bloqueo = rechazoCambioAdmin(profile);
+      if (bloqueo) return { error: bloqueo };
+    }
+  }
+
   let responsable: string | null = null;
   const ambienteResponsableId = esPreregistro ? input.posible_ambiente_id : input.ambiente_id;
   if (ambienteResponsableId) {
@@ -637,6 +646,13 @@ export async function updateActivo(
     .maybeSingle();
 
   const esPreregistro = existing?.estado_registro === "PREREGISTRADO";
+  if (existing && !esPreregistro) {
+    const profile = await fetchProfile();
+    if (profile) {
+      const bloqueo = rechazoCambioAdmin(profile, existing.estado_registro);
+      if (bloqueo) return { error: bloqueo };
+    }
+  }
   const ambienteId = input.ambiente_id ?? existing?.ambiente_id;
   const responsableAmbienteId = esPreregistro
     ? input.posible_ambiente_id ?? existing?.posible_ambiente_id

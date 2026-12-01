@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
 import { DocumentoPrevisualizacion, MarcoPrevisualizacion } from "@/components/ficha/DocumentoPrevisualizacion";
+import { OpcionSepararPaginas, useSepararPaginas } from "@/components/ficha/OpcionSepararPaginas";
 import { panelCardClass } from "@inventario/ui/panel";
 import { addDocumento, setDocumentoArchivo, type DocumentoRow } from "@/lib/actions/ficha";
 import { DOCUMENTO_ACCEPT, nombreDescargaDocumento } from "@/lib/documento-storage";
@@ -43,10 +44,12 @@ export function FichaDocumentos({
   const { pushToast } = useToast();
   const [pending, setPending] = useState(false);
   const [nuevoArchivo, setNuevoArchivo] = useState<File | null>(null);
+  const paginasNuevo = useSepararPaginas(nuevoArchivo);
   const visibles = tiposFiltro ? documentos.filter((d) => tiposFiltro.includes(d.tipo)) : documentos;
   const [mostrarNuevo, setMostrarNuevo] = useState(visibles.length === 0);
 
   async function onSubmit(formData: FormData) {
+    if (paginasNuevo.bloqueado) return;
     setPending(true);
     const created = await addDocumento(relacionId, formData);
     if (created.error || !created.documentoId) {
@@ -56,7 +59,13 @@ export function FichaDocumentos({
     }
 
     if (nuevoArchivo) {
-      const uploadError = await adjuntarArchivo(created.documentoId, nuevoArchivo, null);
+      const preparado = await paginasNuevo.archivoParaSubir();
+      if (preparado.error || !preparado.file) {
+        setPending(false);
+        pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+        return;
+      }
+      const uploadError = await adjuntarArchivo(created.documentoId, preparado.file, null);
       if (uploadError) {
         setPending(false);
         pushToast(uploadError, "error");
@@ -129,7 +138,7 @@ export function FichaDocumentos({
           <DocumentoPrevisualizacion
             titulo="Registrar documento"
             storagePath={null}
-            file={nuevoArchivo}
+            file={paginasNuevo.vista}
             vacio="Elija el archivo para verlo aquí."
             extra={
               <div className="space-y-4">
@@ -150,12 +159,21 @@ export function FichaDocumentos({
                     disabled={pending}
                     file={nuevoArchivo}
                     buttonLabel={nuevoArchivo ? "Cambiar archivo" : "Seleccionar archivo"}
-                    emptyLabel="Opcional. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                    emptyLabel="Opcional. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB. Si viene unido, puede separar las páginas."
                     onFileChange={setNuevoArchivo}
+                  />
+                  <OpcionSepararPaginas
+                    file={nuevoArchivo}
+                    varias={paginasNuevo.varias}
+                    separar={paginasNuevo.separar}
+                    onSeparar={paginasNuevo.cambiarSeparar}
+                    clave={paginasNuevo.clave}
+                    disabled={pending}
+                    onEstado={paginasNuevo.setEstado}
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={pending}>
+                  <Button type="submit" disabled={pending || paginasNuevo.bloqueado}>
                     {pending ? "Guardando…" : "Agregar"}
                   </Button>
                   <Button
@@ -199,9 +217,11 @@ function DocumentoItem({
   };
   onUpload: (file: File) => Promise<boolean>;
 }) {
+  const { pushToast } = useToast();
   const [opening, setOpening] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [archivoPendiente, setArchivoPendiente] = useState<File | null>(null);
+  const paginas = useSepararPaginas(archivoPendiente);
   const tieneArchivo = Boolean(documento.storage_path);
 
   async function descargar() {
@@ -226,7 +246,12 @@ function DocumentoItem({
 
   async function guardarPendiente() {
     if (!archivoPendiente) return;
-    const ok = await onUpload(archivoPendiente);
+    const preparado = await paginas.archivoParaSubir();
+    if (preparado.error || !preparado.file) {
+      pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+      return;
+    }
+    const ok = await onUpload(preparado.file);
     if (ok) setArchivoPendiente(null);
   }
 
@@ -242,9 +267,10 @@ function DocumentoItem({
       <MarcoPrevisualizacion
         titulo={TIPO_DOCUMENTO_LABEL[documento.tipo]}
         storagePath={archivoPendiente ? null : documento.storage_path}
-        file={archivoPendiente}
+        file={paginas.vista}
         sinBotonDescarga
       >
+      <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {tieneArchivo ? (
           <Button type="button" size="sm" variant="outline" disabled={opening} onClick={() => void descargar()}>
@@ -256,8 +282,8 @@ function DocumentoItem({
         {canWrite && archivoPendiente ? (
           <>
             <span className="text-muted-foreground">{archivoPendiente.name}</span>
-            <Button type="button" size="sm" disabled={disabled} onClick={() => void guardarPendiente()}>
-              {disabled ? "Guardando…" : "Guardar"}
+            <Button type="button" size="sm" disabled={disabled || paginas.bloqueado} onClick={() => void guardarPendiente()}>
+              {disabled ? "Guardando…" : paginas.activo ? "Guardar páginas" : "Guardar"}
             </Button>
             <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setArchivoPendiente(null)}>
               Cancelar
@@ -269,7 +295,7 @@ function DocumentoItem({
             disabled={disabled}
             file={archivoPendiente}
             buttonLabel={tieneArchivo || archivoPendiente ? "Reemplazar" : "Subir archivo"}
-            emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF."
+            emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Si viene unido, puede separar las páginas."
             onFileChange={setArchivoPendiente}
           />
         ) : null}
@@ -281,6 +307,18 @@ function DocumentoItem({
             disabled={disabled}
           />
         ) : null}
+      </div>
+      {canWrite && archivoPendiente ? (
+        <OpcionSepararPaginas
+          file={archivoPendiente}
+          varias={paginas.varias}
+          separar={paginas.separar}
+          onSeparar={paginas.cambiarSeparar}
+          clave={paginas.clave}
+          disabled={disabled}
+          onEstado={paginas.setEstado}
+        />
+      ) : null}
       </div>
       {linkError ? <p className="text-destructive">{linkError}</p> : null}
       </MarcoPrevisualizacion>
