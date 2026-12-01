@@ -35,9 +35,9 @@ export const DOCUMENTO_ACCEPT = [
   ".xlsx",
 ].join(",");
 
-export const DOCUMENTO_AYUDA = "PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB.";
-
-export const DOCUMENTO_MAX_BYTES = 10 * 1024 * 1024;
+export const DOCUMENTO_MAX_BYTES = 100 * 1024 * 1024;
+export const DOCUMENTO_MAX_ETIQUETA = "100 MB";
+export const DOCUMENTO_AYUDA = `PDF, Word, Excel o imagen. Se guarda como PDF. Máximo ${DOCUMENTO_MAX_ETIQUETA}.`;
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -156,7 +156,7 @@ export function nombreDescargaDocumento(
 }
 
 export function errorArchivoDocumento(file: File): string | null {
-  if (file.size > DOCUMENTO_MAX_BYTES) return "El archivo no puede superar 10 MB.";
+  if (file.size > DOCUMENTO_MAX_BYTES) return `El archivo no puede superar ${DOCUMENTO_MAX_ETIQUETA}.`;
   if (!extensionDocumento(file.name)) return "Solo se admiten PDF, Word, Excel o imagen.";
   return null;
 }

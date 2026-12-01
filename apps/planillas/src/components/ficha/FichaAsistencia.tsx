@@ -421,7 +421,7 @@ export function FichaAsistencia({
                   disabled={pending}
                   file={file}
                   buttonLabel={file || documento?.storage_path ? "Cambiar horario firmado" : "Subir horario firmado"}
-                  emptyLabel="PDF. Máximo 10 MB. Si tiene varias páginas, elija cuáles guardar."
+                  emptyLabel="PDF. Máximo 100 MB. Si tiene varias páginas, elija cuáles guardar."
                   onFileChange={onArchivo}
                 />
                 {totalPaginas > 1 ? (

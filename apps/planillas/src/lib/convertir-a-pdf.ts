@@ -1,4 +1,4 @@
-import { errorArchivoDocumento, extensionDocumento, DOCUMENTO_MAX_BYTES } from "@/lib/documento-storage";
+import { errorArchivoDocumento, extensionDocumento, DOCUMENTO_MAX_BYTES, DOCUMENTO_MAX_ETIQUETA } from "@/lib/documento-storage";
 import { excelComoPdf } from "@/lib/excel-a-pdf";
 
 const A4_ANCHO = 595.28;
@@ -16,7 +16,7 @@ export async function archivoParaGuardar(file: File): Promise<{ file?: File; err
   if (invalid) return { error: invalid };
   try {
     const pdf = await convertirAPdf(file);
-    if (pdf.size > DOCUMENTO_MAX_BYTES) return { error: "El PDF resultante supera 10 MB." };
+    if (pdf.size > DOCUMENTO_MAX_BYTES) return { error: `El PDF resultante supera ${DOCUMENTO_MAX_ETIQUETA}.` };
     return { file: pdf };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

@@ -197,7 +197,7 @@ export function FichaVacaciones({
                   disabled={pending}
                   file={file}
                   buttonLabel={file ? "Cambiar respaldo firmado" : "Subir respaldo firmado"}
-                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB. Si viene unido, puede separar las páginas."
+                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB. Si viene unido, puede separar las páginas."
                   onFileChange={setFile}
                 />
                 <OpcionSepararPaginas

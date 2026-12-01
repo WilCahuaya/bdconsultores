@@ -323,7 +323,7 @@ function CapturaDni({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar escaneo" : "Subir DNI escaneado"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setFile}
             />
           ) : null}
@@ -455,7 +455,7 @@ function CapturaFicha({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar escaneo" : "Subir ficha escaneada"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setFile}
             />
           ) : null}
@@ -597,7 +597,7 @@ function CapturaPension({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar escaneo" : "Subir sistema de pensiones"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB. Si viene unido, puede separar las páginas."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB. Si viene unido, puede separar las páginas."
               onFileChange={setFile}
             />
           ) : null}
@@ -892,7 +892,7 @@ function CapturaAsignacion({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar archivo" : "Subir asignación familiar"}
-              emptyLabel="Un solo archivo. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="Un solo archivo. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setFile}
             />
           ) : null}

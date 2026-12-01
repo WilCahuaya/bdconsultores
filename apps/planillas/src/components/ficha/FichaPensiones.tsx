@@ -231,7 +231,7 @@ export function FichaPensiones({
                       buttonLabel={
                         fileAlta || documentoTramiteAfp?.storage_path ? "Cambiar documento de alta AFP" : "Subir documento de alta AFP"
                       }
-                      emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                      emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
                       onFileChange={setFileAlta}
                     />
                   ) : null}
