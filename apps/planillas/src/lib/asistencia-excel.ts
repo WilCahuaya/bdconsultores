@@ -382,6 +382,16 @@ function conVistaPagina(xml: string): string {
   return xml.replace(/<sheetView\b/, `<sheetView view="pageLayout" zoomScalePageLayoutView="100"`);
 }
 
+/** Escala fija. Sin esto Excel toma fitToWidth/fitToHeight = 1 y quita sheetPr al abrir. */
+function conEscalaFija(xml: string): string {
+  const sheetPr = `<sheetPr><pageSetUpPr fitToPage="0"/></sheetPr>`;
+  const sinSheetPr = xml.replace(/<sheetPr\b[^>]*\/>/g, "").replace(/<sheetPr\b[\s\S]*?<\/sheetPr>/g, "");
+  if (/<dimension\b/.test(sinSheetPr)) {
+    return sinSheetPr.replace(/<dimension\b/, `${sheetPr}<dimension`);
+  }
+  return sinSheetPr.replace(/(<worksheet\b[^>]*>)/, `$1${sheetPr}`);
+}
+
 function filasParesQueCaben(puntos: number): number {
   const n = Math.floor(puntos / H_TURNO);
   return Math.max(2, n - (n % 2));
@@ -429,12 +439,12 @@ function insertarTitulosImpresion(workbookXml: string): string {
 
 function insertarImpresion(xml: string, empresa: AsistenciaExcelEmpresa, saltos: number[]): string {
   const printOptions = `<printOptions horizontalCentered="1"/>`;
-  const pageSetup = `<pageSetup paperSize="9" scale="85" orientation="portrait"/>`;
+  const pageSetup = `<pageSetup paperSize="9" scale="85" fitToWidth="0" fitToHeight="0" orientation="portrait"/>`;
   const headerFooter =
     `<headerFooter><oddHeader xml:space="preserve">${bloqueEncabezado(empresa)}</oddHeader>` +
     `<oddFooter>&amp;C&amp;P</oddFooter></headerFooter>`;
   const rowBreaks = xmlSaltosPagina(saltos);
-  let next = conVistaPagina(xml)
+  let next = conEscalaFija(conVistaPagina(xml))
     .replace(/<printOptions\b[^>]*\/>/g, "")
     .replace(/<printOptions\b[\s\S]*?<\/printOptions>/g, "")
     .replace(/<pageSetup\b[^>]*\/>/g, "")
