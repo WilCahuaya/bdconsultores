@@ -366,15 +366,22 @@ function xmlAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** Excel quita las propiedades de la hoja si el encabezado pasa de 255 caracteres. */
+const MAX_ENCABEZADO = 255;
+
 function bloqueEncabezado(empresa: AsistenciaExcelEmpresa): string {
-  const nombre = xmlAttr(empresa.nombre.toUpperCase());
-  const ruc = xmlAttr(empresa.ruc?.trim() || "-");
-  const direccion = xmlAttr(empresa.direccion?.trim() || "-");
-  return (
-    `&amp;L&amp;"Tahoma,Negrita"&amp;12ASOCIACION:&amp;"-,Normal"&amp;11 &amp;"-,Negrita Cursiva" ${nombre}&amp;"-,Normal"` +
-    `\nRUC: ${ruc}` +
-    `\nDirección: ${direccion}`
-  );
+  const prefijo = `&L&"Tahoma,Negrita"&12ASOCIACION:&"-,Normal"&11 &"-,Negrita Cursiva" `;
+  const trasNombre = `&"-,Normal"\nRUC: `;
+  const etiquetaDir = `\nDirección: `;
+  let nombre = empresa.nombre.toUpperCase();
+  let ruc = empresa.ruc?.trim() || "-";
+  let direccion = empresa.direccion?.trim() || "-";
+  const largo = () =>
+    prefijo.length + nombre.length + trasNombre.length + ruc.length + etiquetaDir.length + direccion.length;
+  while (largo() > MAX_ENCABEZADO && direccion.length > 0) direccion = direccion.slice(0, -1).trimEnd();
+  while (largo() > MAX_ENCABEZADO && nombre.length > 0) nombre = nombre.slice(0, -1).trimEnd();
+  while (largo() > MAX_ENCABEZADO && ruc.length > 0) ruc = ruc.slice(0, -1).trimEnd();
+  return xmlAttr(`${prefijo}${nombre}${trasNombre}${ruc}${etiquetaDir}${direccion}`);
 }
 
 function conVistaPagina(xml: string): string {
