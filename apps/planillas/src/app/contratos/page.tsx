@@ -14,9 +14,10 @@ import {
   contratoMasReciente,
   contratoPrimeroFirmado,
   documentoCargado,
+  documentosSubidosDeContrato,
   estadoVisibleContrato,
+  faltaCuspp,
   ETAPA_CONTRATO_FILTRO_LABEL,
-  faltasPorPaso,
   flujoDesdeTrabajador,
   hrefPasoTrabajador,
   HORIZONTE_VENCIMIENTO_DIAS,
@@ -34,6 +35,16 @@ function Marca({ listo }: { listo: boolean }) {
       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M3.5 8.5 6.5 11.5 12.5 4.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
+    </span>
+  );
+}
+
+function MarcaAsignacion({ recibe, cargado }: { recibe: boolean | null; cargado: boolean }) {
+  if (cargado) return <Marca listo />;
+  if (recibe) return <Marca listo={false} />;
+  return (
+    <span className="text-muted-foreground" title="No recibe asignación familiar">
+      —
     </span>
   );
 }
@@ -77,7 +88,6 @@ export default async function ContratosPage({
   const filas = trabajadores
     .map((trabajador) => {
       const flujo = flujoDesdeTrabajador(trabajador);
-      const faltas = faltasPorPaso(flujo);
       const ultimo = contratoMasReciente(flujo.contratos);
       const alta = tRegistroAltaLista(flujo);
       const versiones: VersionContratoLista[] = flujo.contratos
@@ -96,7 +106,6 @@ export default async function ContratosPage({
       return {
         trabajador,
         flujo,
-        faltas,
         ultimo,
         versiones,
         fechaAlta: fechaAltaFila(trabajador, flujo),
@@ -174,7 +183,7 @@ export default async function ContratosPage({
             </div>
 
             <div className={`${panelCardClass} panel-scroll-table overflow-x-auto p-0`}>
-              <table className="w-full min-w-[1280px] text-left text-sm">
+              <table className="w-full min-w-[1400px] text-left text-sm">
                 <thead className="border-b bg-muted/40 text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-medium">Nº</th>
@@ -183,9 +192,16 @@ export default async function ContratosPage({
                     <th className="px-3 py-2 font-medium">Doc. DNI</th>
                     <th className="px-3 py-2 font-medium">Ficha</th>
                     <th className="px-3 py-2 font-medium">Pensiones</th>
-                    <th className="px-3 py-2 font-medium">Persona</th>
-                    <th className="px-3 py-2 font-medium">Puesto</th>
+                    <th className="px-3 py-2 font-medium" title="Constancia de asignación familiar, si la recibe">
+                      Asignación familiar
+                    </th>
                     <th className="px-3 py-2 font-medium">Contrato</th>
+                    <th className="px-3 py-2 font-medium" title="PDF firmado del contrato más reciente">
+                      Contrato firmado
+                    </th>
+                    <th className="px-3 py-2 font-medium" title="Solicitud de registro al MTPE del contrato más reciente">
+                      Solicitud al MT
+                    </th>
                     <th className="px-3 py-2 font-medium">Fecha de alta</th>
                     <th className="px-3 py-2 font-medium">AFP</th>
                     <th className="px-3 py-2 font-medium">T-Registro</th>
@@ -195,7 +211,7 @@ export default async function ContratosPage({
                 <tbody>
                   {visibles.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-8 text-muted-foreground" colSpan={13}>
+                      <td className="px-3 py-8 text-muted-foreground" colSpan={14}>
                         {filas.length === 0
                           ? "No hay trabajadores en esta empresa."
                           : mostrarBajas
@@ -206,70 +222,79 @@ export default async function ContratosPage({
                       </td>
                     </tr>
                   ) : (
-                    visibles.map(({ trabajador, flujo, faltas, ultimo, versiones, fechaAlta, etapa }) => (
-                      <tr key={trabajador.id} className="border-b last:border-0 hover:bg-muted/30">
-                        <td className="px-3 py-2 font-mono">{formatNumeroTrabajador(trabajador.numero) || "—"}</td>
-                        <td className="px-3 py-2 font-mono">{trabajador.persona.dni}</td>
-                        <td className="px-3 py-2">
-                          <Link
-                            href={hrefPasoTrabajador(trabajador.id, etapa.tab)}
-                            className="font-medium text-primary hover:underline"
-                          >
-                            {nombreCompleto(trabajador.persona)}
-                            {trabajador.estado === "CESADA" ? " · Baja" : ""}
-                          </Link>
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={documentoCargado(flujo.documentos, "DNI")} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={documentoCargado(flujo.documentos, "FICHA_DATOS")} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={documentoCargado(flujo.documentos, "PENSIONES_FIRMADO")} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={faltas.persona.length === 0} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={faltas.puesto.length === 0} />
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2">
-                          {ultimo?.fecha_inicio || ultimo?.fecha_fin ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <VersionesContratoButton versiones={versiones} />
-                              {formatFechaPlanilla(ultimo.fecha_inicio)} – {formatFechaPlanilla(ultimo.fecha_fin)}
-                            </span>
-                          ) : (
-                            <span className="text-amber-800">Falta</span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2">
-                          {fechaAlta ? formatFechaPlanilla(fechaAlta) : <span className="text-muted-foreground">—</span>}
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={pensionAltaLista(flujo) && !faltas.alta.some((falta) => falta.id === "cuspp")} />
-                        </td>
-                        <td className="px-3 py-2">
-                          <Marca listo={tRegistroAltaLista(flujo)} />
-                        </td>
-                        <td className="px-3 py-2">
-                          {trabajador.estado === "CESADA" ? (
-                            <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                              Baja
-                            </span>
-                          ) : versiones[0] ? (
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${claseTonoEstadoContrato(versiones[0].tono)}`}
+                    visibles.map(({ trabajador, flujo, ultimo, versiones, fechaAlta, etapa }) => {
+                      const respaldos = documentosSubidosDeContrato(ultimo, flujo.documentos);
+                      return (
+                        <tr key={trabajador.id} className="border-b last:border-0 hover:bg-muted/30">
+                          <td className="px-3 py-2 font-mono">{formatNumeroTrabajador(trabajador.numero) || "—"}</td>
+                          <td className="px-3 py-2 font-mono">{trabajador.persona.dni}</td>
+                          <td className="px-3 py-2">
+                            <Link
+                              href={hrefPasoTrabajador(trabajador.id, etapa.tab)}
+                              className="font-medium text-primary hover:underline"
                             >
-                              {versiones[0].estado}
-                            </span>
-                          ) : (
-                            "Falta"
-                          )}
-                        </td>
-                      </tr>
-                    ))
+                              {nombreCompleto(trabajador.persona)}
+                              {trabajador.estado === "CESADA" ? " · Baja" : ""}
+                            </Link>
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={documentoCargado(flujo.documentos, "DNI")} />
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={documentoCargado(flujo.documentos, "FICHA_DATOS")} />
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={documentoCargado(flujo.documentos, "PENSIONES_FIRMADO")} />
+                          </td>
+                          <td className="px-3 py-2">
+                            <MarcaAsignacion
+                              recibe={trabajador.recibe_asignacion_familiar}
+                              cargado={documentoCargado(flujo.documentos, "ASIGNACION_FAMILIAR")}
+                            />
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2">
+                            {ultimo?.fecha_inicio || ultimo?.fecha_fin ? (
+                              <span className="inline-flex items-center gap-1.5">
+                                <VersionesContratoButton versiones={versiones} />
+                                {formatFechaPlanilla(ultimo.fecha_inicio)} – {formatFechaPlanilla(ultimo.fecha_fin)}
+                              </span>
+                            ) : (
+                              <span className="text-amber-800">Falta</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={respaldos.pdf} />
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={respaldos.solicitud} />
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2">
+                            {fechaAlta ? formatFechaPlanilla(fechaAlta) : <span className="text-muted-foreground">—</span>}
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={pensionAltaLista(flujo) && !faltaCuspp(flujo.pension)} />
+                          </td>
+                          <td className="px-3 py-2">
+                            <Marca listo={tRegistroAltaLista(flujo)} />
+                          </td>
+                          <td className="px-3 py-2">
+                            {trabajador.estado === "CESADA" ? (
+                              <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                Baja
+                              </span>
+                            ) : versiones[0] ? (
+                              <span
+                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${claseTonoEstadoContrato(versiones[0].tono)}`}
+                              >
+                                {versiones[0].estado}
+                              </span>
+                            ) : (
+                              "Falta"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>

@@ -183,11 +183,16 @@ function resumenCese(trabajador: TrabajadorListItem, hoy: string) {
   const conRespaldo = vivos.find((c) => contratoConRespaldo(c, trabajador.documentos));
   const generado = vivos.find((c) => contratoFueGenerado(c.estado) && !contratoConRespaldo(c, trabajador.documentos));
   const avisarGenerado = Boolean(generado && (!conRespaldo || (generado.version ?? 0) > (conRespaldo.version ?? 0)));
-  const iso = conRespaldo?.fecha_fin?.slice(0, 10) ?? null;
+  const isoFirmado = conRespaldo?.fecha_fin?.slice(0, 10) ?? null;
+  const isoGenerado = avisarGenerado ? (generado?.fecha_fin?.slice(0, 10) ?? null) : null;
+  const iso = isoFirmado ?? isoGenerado;
   const alerta = Boolean(iso && iso.slice(0, 7) <= hoy.slice(0, 7));
   const fecha = formatFechaPlanilla(iso);
   let ceseTitulo = "Fin del último contrato firmado o con solicitud de registro.";
   if (!iso) ceseTitulo = "Sin contrato firmado ni solicitud de registro.";
+  else if (!isoFirmado && iso < hoy) ceseTitulo = `Contrato generado, sin firma. Vencido el ${fecha}.`;
+  else if (!isoFirmado && alerta) ceseTitulo = `Contrato generado, sin firma. Vence este mes, el ${fecha}.`;
+  else if (!isoFirmado) ceseTitulo = `Contrato generado, sin firma. Fin el ${fecha}.`;
   else if (iso < hoy) ceseTitulo = `Vencido el ${fecha}.`;
   else if (alerta) ceseTitulo = `Vence este mes, el ${fecha}.`;
   return {

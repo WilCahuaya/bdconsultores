@@ -36,7 +36,7 @@ const DATOS: { key: DatoLaboralKey; label: string; title: string; money?: boolea
   { key: "cargoSigla", label: "Cargo", title: "Cargo" },
   { key: "mesInicio", label: "Mes", title: "Mes de inicio en la empresa" },
   { key: "fechaIngreso", label: "Inicio", title: "Fecha de inicio en la empresa" },
-  { key: "fechaCese", label: "Cese", title: "Fin del último contrato firmado o con solicitud" },
+  { key: "fechaCese", label: "Cese", title: "Fin del último contrato firmado, con solicitud o generado" },
   { key: "tiempo", label: "Tiempo", title: "Tiempo completo o parcial" },
   { key: "remuneracion", label: "Remuneración", title: "Remuneración", money: true },
   { key: "asignacion", label: "Asig. fam.", title: "Asignación familiar", money: true },
