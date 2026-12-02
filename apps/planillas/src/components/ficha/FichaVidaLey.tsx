@@ -368,7 +368,7 @@ export function FichaVidaLey({
                       ? "Cambiar declaración"
                       : "Subir declaración legalizada"
                   }
-                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
                   onFileChange={setFileDeclaracion}
                 />
                 <div className="flex flex-wrap items-end gap-2">
@@ -471,7 +471,7 @@ export function FichaVidaLey({
                         ? "Cambiar certificado de seguro"
                         : "Subir certificado de seguro"
                     }
-                    emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB. Si trae varios certificados, marque las páginas de este trabajador."
+                    emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB. Si trae varios certificados, marque las páginas de este trabajador."
                     onFileChange={(file) => {
                       setFileCertificado(file);
                       setArchivoCertificadoId((actual) => actual + 1);
@@ -587,7 +587,7 @@ export function FichaVidaLey({
                       ? "Sustituir comprobante de envío"
                       : "Subir comprobante de envío"
                   }
-                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                  emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
                   onFileChange={setFileComprobante}
                 />
               </div>
@@ -829,7 +829,7 @@ function ArchivoCompartidoVidaLey({
             disabled={ocupado}
             file={archivo}
             buttonLabel={archivo ? "Cambiar archivo" : "Seleccionar PDF o imagen"}
-            emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+            emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
             onFileChange={setArchivo}
           />
           {permitirAgregar && paraAgregar.length > 0 ? (

@@ -220,6 +220,34 @@ export async function resendInvitacionUsuario(
   }
 }
 
+export async function setPuedeEditar(
+  userId: string,
+  puedeEditar: boolean,
+): Promise<{ error?: string }> {
+  const actor = await fetchProfile();
+  if (!actor) return { error: "Sesión no válida." };
+  if (actor.rol !== "CONTADOR") return { error: "No autorizado." };
+
+  const supabase = getSupabaseClient();
+  const { data: target, error: fetchError } = await supabase
+    .from("profiles")
+    .select("id, rol")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (fetchError || !target) return { error: fetchError?.message ?? "Usuario no encontrado." };
+  if (target.rol !== "ADMIN_ENTIDAD") {
+    return { error: "Este permiso es solo para administradores de entidad." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ puede_editar: puedeEditar })
+    .eq("id", userId);
+  if (error) return { error: error.message };
+  return {};
+}
+
 export async function setUsuarioActivo(
   userId: string,
   activo: boolean,

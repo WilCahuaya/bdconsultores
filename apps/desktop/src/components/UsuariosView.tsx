@@ -7,6 +7,7 @@ import {
   inviteContador,
   listUsuarios,
   resendInvitacionUsuario,
+  setPuedeEditar,
   setUsuarioActivo,
   type ProfileConEntidad,
 } from "../lib/usuarios";
@@ -89,6 +90,9 @@ export function UsuariosView() {
         }
         onSetUsuarioActivo={
           online ? setUsuarioActivo : async () => ({ error: "Sin conexión." })
+        }
+        onSetPuedeEditar={
+          online ? setPuedeEditar : async () => ({ error: "Sin conexión." })
         }
         onDeleteUsuario={online ? deleteUsuario : async () => ({ error: "Sin conexión." })}
         onRefresh={reloadUsuarios}

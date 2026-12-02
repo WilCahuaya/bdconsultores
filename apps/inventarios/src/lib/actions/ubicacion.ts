@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { Ambiente, Edificio, Espacio, EspacioConOcupacion, Piso, Sede, SedeConConteo, UbicacionEspacioInput } from "@inventario/types";
+import { rechazoCambioAdmin } from "@inventario/types";
 import { compareAmbientesPorEspacio, espacioRepetidoEnSucursal, etiquetaNombreEspacio, mensajeEspacioRepetido, nombreEspacioDesdeNumero, pisoEspacio, resumenOcupacionEspacio } from "@inventario/types";
 import { createClient } from "@/lib/supabase/server";
 import { loadSedesForEntidad } from "@/lib/sede-principal-direccion";
@@ -26,6 +27,8 @@ async function assertPuedeGestionarSedes(entidadId: string) {
   if (!profile) return { error: "Sesión no válida." as const };
   if (profile.rol === "CONTADOR") return { profile };
   if (profile.rol === "ADMIN_ENTIDAD" && profile.entidad_id === entidadId) {
+    const bloqueo = rechazoCambioAdmin(profile);
+    if (bloqueo) return { error: bloqueo };
     return { profile };
   }
   return { error: "No tiene permiso para gestionar sucursales de esta entidad." as const };
@@ -397,6 +400,8 @@ function descripcionEspacio(raw: string | null | undefined): { descripcion: stri
 export async function createAmbiente(input: CreateAmbienteInput) {
   const profile = await getProfile();
   if (!profile) return { error: "Sesión no válida." };
+  const bloqueoAmbiente = rechazoCambioAdmin(profile);
+  if (bloqueoAmbiente) return { error: bloqueoAmbiente };
 
   const trimmed = input.nombre.trim();
   if (!trimmed) return { error: "Nombre de ambiente obligatorio." };
@@ -447,6 +452,8 @@ export async function updateAmbiente(
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
 
   const trimmed = input.nombre.trim();
   if (!trimmed) return { error: "Nombre de ambiente obligatorio." };
@@ -622,6 +629,8 @@ export async function createEspacio(
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
 
   const ingresado = nombre.trim();
   if (!ingresado) return { error: "Nombre de espacio obligatorio." };
@@ -687,6 +696,8 @@ export async function ensureEspaciosHasta(
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
   if (!Number.isFinite(cantidad) || cantidad < 1 || cantidad > 500) {
     return { error: "Indique una cantidad entre 1 y 500." };
   }
@@ -737,6 +748,8 @@ export async function deleteEspacio(espacioId: string) {
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -787,6 +800,8 @@ export async function updateEspacio(
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
 
   const desc = descripcionEspacio(descripcion);
 
@@ -870,6 +885,8 @@ export async function createEdificio(sedeId: string, nombre: string, descripcion
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
   const trimmed = nombre.trim();
   if (!trimmed) return { error: "Nombre de pabellón obligatorio." };
 
@@ -918,6 +935,8 @@ export async function updateEdificio(edificioId: string, nombre: string, descrip
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
   const trimmed = nombre.trim();
   if (!trimmed) return { error: "Nombre de pabellón obligatorio." };
 
@@ -998,6 +1017,8 @@ export async function createPiso(edificioId: string) {
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoUbicacion = rechazoCambioAdmin(profile);
+  if (bloqueoUbicacion) return { error: bloqueoUbicacion };
 
   const supabase = await createClient();
   const { data: edificio } = await supabase

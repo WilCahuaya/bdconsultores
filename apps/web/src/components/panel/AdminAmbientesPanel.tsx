@@ -82,6 +82,7 @@ interface AdminAmbientesPanelProps {
   visitasActivas?: VisitaCampoActiva[];
   visitasHistorial?: VisitaCampoHistorial[];
   initialTab?: AdminEntityTab;
+  puedeEditar?: boolean;
 }
 
 function adminActivoHref(ambienteId: string) {
@@ -96,6 +97,7 @@ export function AdminAmbientesPanel({
   visitasActivas: initialVisitasActivas = [],
   visitasHistorial: initialVisitasHistorial = [],
   initialTab = "ambientes",
+  puedeEditar = false,
 }: AdminAmbientesPanelProps) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminEntityTab>(initialTab);
@@ -364,6 +366,12 @@ export function AdminAmbientesPanel({
         backLabel="Inventario global"
       />
 
+      {!puedeEditar ? (
+        <p className="text-sm text-muted-foreground">
+          Solo puede preregistrar bienes. Los cambios de ambientes, menaje y bienes registrados los activa el contador en Usuarios.
+        </p>
+      ) : null}
+
       <PanelTabs tabs={ADMIN_ENTITY_TABS} value={tab} onChange={handleTabChange} />
 
       {tab === "visitas" ? (
@@ -393,6 +401,7 @@ export function AdminAmbientesPanel({
         />
       ) : tab === "espacios" ? (
         <PabellonesGestionPanel
+          soloLectura={!puedeEditar}
           sedes={sedes}
           onList={listEdificios}
           onCreate={async (sedeId, nombre, descripcion) => {
@@ -476,6 +485,7 @@ export function AdminAmbientesPanel({
               />
             </div>
             <PanelViewToggle value={viewMode} onChange={setViewMode} />
+            {puedeEditar ? (
             <Button
               type="button"
               size="sm"
@@ -484,6 +494,7 @@ export function AdminAmbientesPanel({
             >
               + Nuevo ambiente
             </Button>
+            ) : null}
           </div>
         }
       />
@@ -644,9 +655,11 @@ export function AdminAmbientesPanel({
                 </div>
               </Link>
               <div className="flex flex-wrap items-center gap-2 border-t border-border/50 bg-muted/20 px-3 py-2.5">
+                {puedeEditar ? (
                 <PanelIconAction label="Editar" onClick={() => setEditAmbiente(amb)}>
                   <EditIcon />
                 </PanelIconAction>
+                ) : null}
               </div>
             </article>
           ))}
@@ -712,9 +725,11 @@ export function AdminAmbientesPanel({
                       </div>
                     </Link>
                     <div className="flex flex-wrap items-center gap-2 border-t border-border/50 bg-muted/20 px-3 py-2.5">
+                      {puedeEditar ? (
                       <PanelIconAction label="Editar" onClick={() => setEditAmbiente(amb)}>
                         <EditIcon />
                       </PanelIconAction>
+                      ) : null}
                     </div>
                   </article>
                 ))}

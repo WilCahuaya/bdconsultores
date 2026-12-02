@@ -43,6 +43,7 @@ const USUARIOS_TABLE_COLS = [
   { type: "grow" as const },
   { type: "shrink" as const },
   { type: "shrink" as const },
+  { type: "shrink" as const },
 ];
 
 export interface ProfileConEntidad extends Profile {
@@ -64,6 +65,10 @@ export interface UsuariosGestionPanelProps {
   onSetUsuarioActivo: (
     userId: string,
     activo: boolean,
+  ) => Promise<{ error?: string }>;
+  onSetPuedeEditar: (
+    userId: string,
+    puedeEditar: boolean,
   ) => Promise<{ error?: string }>;
   onDeleteUsuario: (userId: string) => Promise<{ error?: string }>;
   onRefresh?: () => void | Promise<void>;
@@ -97,6 +102,7 @@ export function UsuariosGestionPanel({
   onInviteContador,
   onResendInvitacion,
   onSetUsuarioActivo,
+  onSetPuedeEditar,
   onDeleteUsuario,
   onRefresh,
 }: UsuariosGestionPanelProps) {
@@ -194,6 +200,29 @@ export function UsuariosGestionPanel({
     } finally {
       setPending(false);
       setResendUserId(null);
+    }
+  }
+
+  async function handlePuedeEditar(userId: string, puedeEditar: boolean) {
+    setPending(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const result = await onSetPuedeEditar(userId, puedeEditar);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setMessage(
+        puedeEditar
+          ? "El administrador ya puede hacer cambios."
+          : "El administrador queda solo con preregistro.",
+      );
+      void onRefresh?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo actualizar el permiso.");
+    } finally {
+      setPending(false);
     }
   }
 
@@ -316,6 +345,7 @@ export function UsuariosGestionPanel({
               <PanelTableTh className="min-w-[12rem] max-w-[18rem]">Correo</PanelTableTh>
               <PanelTableTh className={panelTableNowrapCellClass}>Rol</PanelTableTh>
               <PanelTableTh className="min-w-[10rem] max-w-[16rem]">Entidad</PanelTableTh>
+              <PanelTableTh className={panelTableNowrapCellClass}>Cambios</PanelTableTh>
               {mostrarAcceso && (
                 <PanelTableTh className={panelTableNowrapCellClass}>Acceso</PanelTableTh>
               )}
@@ -355,6 +385,23 @@ export function UsuariosGestionPanel({
                     title={usuario.entidad_nombre ?? undefined}
                   >
                     {usuario.entidad_nombre ?? "—"}
+                  </PanelTableTd>
+                  <PanelTableTd className={panelTableNowrapCellClass}>
+                    {usuario.rol === "ADMIN_ENTIDAD" ? (
+                      <label className="inline-flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={usuario.puede_editar === true}
+                          disabled={pending}
+                          onChange={(event) =>
+                            void handlePuedeEditar(usuario.id, event.target.checked)
+                          }
+                        />
+                        Puede hacer cambios
+                      </label>
+                    ) : (
+                      "—"
+                    )}
                   </PanelTableTd>
                   {mostrarAcceso && (
                     <PanelTableTd className={panelTableNowrapCellClass}>

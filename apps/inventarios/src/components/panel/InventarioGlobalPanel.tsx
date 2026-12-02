@@ -87,6 +87,8 @@ interface InventarioGlobalPanelProps {
   /** Dentro de la página de entidad: títulos y migas acordes. */
   embeddedInEntityPage?: boolean;
   entityPageHref?: string;
+  /** Administrador con permiso para cambiar bienes ya registrados. */
+  puedeEditar?: boolean;
 }
 
 type FiltroInventario = "" | EstadoRegistro | "PENDIENTE_VISITA";
@@ -107,8 +109,10 @@ export function InventarioGlobalPanel({
   fixedEntidadNombre,
   embeddedInEntityPage = false,
   entityPageHref,
+  puedeEditar = false,
 }: InventarioGlobalPanelProps) {
   const isAdmin = mode === "admin";
+  const adminSoloPreregistro = isAdmin && !puedeEditar;
   const hasFixedEntidad = Boolean(fixedEntidadId);
   const router = useRouter();
   const { pushToast } = useToast();
@@ -584,6 +588,7 @@ export function InventarioGlobalPanel({
           gestionPreregistros={puedeGestionarPreregistros ? gestionPreregistrosConfig : undefined}
           onActivoEliminado={(id) => quitarActivos([id])}
           modoAdmin={isAdmin}
+          limitarAdminAPreregistro={adminSoloPreregistro}
           mostrarEstadoRegistro={isAdmin}
           mostrarUbicacion
           ubicacionMultiplesSedes={ubicacionMultiplesSedes}

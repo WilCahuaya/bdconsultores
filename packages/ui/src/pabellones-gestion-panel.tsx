@@ -15,11 +15,13 @@ export function PabellonesGestionPanel({
   onList,
   onCreate,
   onUpdate,
+  soloLectura = false,
 }: {
   sedes: PabellonSedeOption[];
   onList: (sedeId: string) => Promise<Edificio[]>;
   onCreate: (sedeId: string, nombre: string, descripcion: string) => Promise<{ error?: string }>;
   onUpdate: (edificioId: string, nombre: string, descripcion: string) => Promise<{ error?: string }>;
+  soloLectura?: boolean;
 }) {
   const [sedeId, setSedeId] = useState(sedes[0]?.id ?? "");
   const [pabellones, setPabellones] = useState<Edificio[]>([]);
@@ -113,6 +115,11 @@ export function PabellonesGestionPanel({
         </div>
       ) : null}
 
+      {soloLectura ? (
+        <p className="text-sm text-muted-foreground">
+          Este administrador solo puede preregistrar. Los pabellones se ven, no se modifican.
+        </p>
+      ) : (
       <form onSubmit={(event) => void handleCreate(event)} className="space-y-3 rounded-md border border-border/60 p-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
@@ -140,6 +147,7 @@ export function PabellonesGestionPanel({
           Agregar pabellón
         </Button>
       </form>
+      )}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
@@ -193,9 +201,11 @@ export function PabellonesGestionPanel({
                     {pabellon.descripcion?.trim() || "Sin descripción"}
                   </p>
                 </div>
+                {soloLectura ? null : (
                 <Button type="button" variant="outline" size="sm" onClick={() => empezarEdicion(pabellon)}>
                   Editar
                 </Button>
+                )}
               </li>
             ),
           )}

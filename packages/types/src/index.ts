@@ -171,8 +171,26 @@ export interface Profile {
   rol: RolUsuario;
   entidad_id: string | null;
   activo: boolean;
+  /**
+   * Administrador de entidad: si puede modificar bienes ya registrados, menaje y ubicaciones.
+   * El preregistro no depende de este permiso. En otros roles no se usa.
+   */
+  puede_editar?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export const MENSAJE_ADMIN_SOLO_PREREGISTRO =
+  "Este administrador solo puede preregistrar. Active «Puede hacer cambios» en Usuarios.";
+
+/** Null si la acción está permitida. El preregistro de un bien no se bloquea. */
+export function rechazoCambioAdmin(
+  profile: { rol: RolUsuario; puede_editar?: boolean | null },
+  estadoRegistro?: string | null,
+): string | null {
+  if (profile.rol !== "ADMIN_ENTIDAD" || profile.puede_editar === true) return null;
+  if (estadoRegistro === "PREREGISTRADO") return null;
+  return MENSAJE_ADMIN_SOLO_PREREGISTRO;
 }
 
 export interface Entidad {

@@ -170,7 +170,7 @@ export function DarDeBajaControl({
                     ? "Cambiar carta de renuncia"
                     : "Subir carta de renuncia"
                 }
-                emptyLabel="Obligatorio. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                emptyLabel="Obligatorio. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
                 onFileChange={setArchivoCarta}
               />
               {documentoCarta?.storage_path ? (
@@ -203,7 +203,7 @@ export function DarDeBajaControl({
                     ? "Cambiar acta de fallecimiento"
                     : "Subir acta de fallecimiento"
                 }
-                emptyLabel="Obligatorio. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+                emptyLabel="Obligatorio. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
                 onFileChange={setArchivoActa}
               />
               {documentoActa?.storage_path ? (
@@ -255,7 +255,7 @@ export function DarDeBajaControl({
                   ? "Cambiar baja de T-Registro"
                   : "Subir baja de T-Registro"
               }
-              emptyLabel="Obligatorio. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="Obligatorio. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setArchivoTrBaja}
             />
             {documentoTrBaja?.storage_path ? (

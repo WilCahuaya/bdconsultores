@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { OpcionSepararPaginas, useSepararPaginas } from "@/components/ficha/OpcionSepararPaginas";
 import { panelCardClass } from "@inventario/ui/panel";
 import type { TipoPension } from "@inventario/types";
 import { consultarDni } from "@/lib/actions/entidades";
@@ -322,7 +323,7 @@ function CapturaDni({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar escaneo" : "Subir DNI escaneado"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setFile}
             />
           ) : null}
@@ -454,7 +455,7 @@ function CapturaFicha({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar escaneo" : "Subir ficha escaneada"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setFile}
             />
           ) : null}
@@ -513,6 +514,7 @@ function CapturaPension({
   const router = useRouter();
   const { pushToast } = useToast();
   const [file, setFile] = useState<File | null>(null);
+  const paginas = useSepararPaginas(file);
   const [remoteUrl, setRemoteUrl] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [tipo, setTipo] = useState<TipoPension | "">(pension?.tipo ?? "");
@@ -529,9 +531,22 @@ function CapturaPension({
 
   async function guardar() {
     if (!documento) return;
+    if (file && paginas.bloqueado) return;
     setPending(true);
     if (file) {
-      const upload = await uploadDocumentoFile(entidadId, relacionId, documento.id, file, documento.storage_path);
+      const preparado = await paginas.archivoParaSubir();
+      if (preparado.error || !preparado.file) {
+        setPending(false);
+        pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+        return;
+      }
+      const upload = await uploadDocumentoFile(
+        entidadId,
+        relacionId,
+        documento.id,
+        preparado.file,
+        documento.storage_path,
+      );
       if (upload.error || !upload.path) {
         setPending(false);
         pushToast(upload.error ?? "No se pudo subir el documento.", "error");
@@ -559,7 +574,11 @@ function CapturaPension({
 
   const alerta = !file && !documento?.storage_path;
   const preview = (
-    <PreviewEscaneo file={file} remoteUrl={file ? null : remoteUrl} esPdf={archivoEsPdf(file, documento?.storage_path ?? null)} />
+    <PreviewEscaneo
+      file={paginas.vista}
+      remoteUrl={file ? null : remoteUrl}
+      esPdf={archivoEsPdf(paginas.vista, documento?.storage_path ?? null)}
+    />
   );
 
   return (
@@ -578,8 +597,19 @@ function CapturaPension({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar escaneo" : "Subir sistema de pensiones"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB. Si viene unido, puede separar las páginas."
               onFileChange={setFile}
+            />
+          ) : null}
+          {canWrite ? (
+            <OpcionSepararPaginas
+              file={file}
+              varias={paginas.varias}
+              separar={paginas.separar}
+              onSeparar={paginas.cambiarSeparar}
+              clave={paginas.clave}
+              disabled={pending}
+              onEstado={paginas.setEstado}
             />
           ) : null}
           {canWrite && documento?.storage_path ? (
@@ -603,7 +633,7 @@ function CapturaPension({
             onChange={(event) => setTipo(event.target.value as TipoPension | "")}
           />
           {canWrite ? (
-            <Button type="button" disabled={pending} onClick={() => void guardar()}>
+            <Button type="button" disabled={pending || paginas.bloqueado} onClick={() => void guardar()}>
               {pending ? "Guardando…" : "Guardar AFP u ONP"}
             </Button>
           ) : null}
@@ -862,7 +892,7 @@ function CapturaAsignacion({
               disabled={pending}
               file={file}
               buttonLabel={file || documento?.storage_path ? "Cambiar archivo" : "Subir asignación familiar"}
-              emptyLabel="Un solo archivo. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 10 MB."
+              emptyLabel="Un solo archivo. PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
               onFileChange={setFile}
             />
           ) : null}

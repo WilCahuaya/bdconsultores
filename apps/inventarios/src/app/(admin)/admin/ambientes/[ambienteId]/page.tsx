@@ -36,6 +36,7 @@ export default async function AdminAmbienteInventarioPage({
   return (
     <ActivosAmbientePanel
       mode="admin"
+      puedeEditar={profile.puede_editar === true}
       entidadId={profile.entidad_id}
       entidadNombre={entidad.nombre}
       ambienteId={ambienteId}

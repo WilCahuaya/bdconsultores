@@ -108,6 +108,8 @@ interface ActivosAmbientePanelProps {
   esAmbienteFaltante?: boolean;
   /** contador: registro completo; admin: solo preregistro */
   mode?: "contador" | "admin";
+  /** Administrador con permiso para cambiar bienes registrados, menaje y ubicaciones. */
+  puedeEditar?: boolean;
 }
 
 const FILTROS_ESTADO_AMBIENTE: { value: "" | EstadoRegistro; label: string }[] = [
@@ -131,8 +133,10 @@ export function ActivosAmbientePanel({
   esAmbientePreregistro = false,
   esAmbienteFaltante = false,
   mode = "contador",
+  puedeEditar = false,
 }: ActivosAmbientePanelProps) {
   const isAdmin = mode === "admin";
+  const adminSoloPreregistro = isAdmin && !puedeEditar;
   const router = useRouter();
   const { pushToast } = useToast();
   const [activosList, setActivosList] = useState(activos);
@@ -564,6 +568,7 @@ export function ActivosAmbientePanel({
 
       {mostrarMenaje && apartado === "menaje" ? (
         <MenajeAmbientePanel
+          soloLectura={adminSoloPreregistro}
           lineas={menajeLineas}
           bajas={menajeBajas}
           searchCatalogo={searchMenaje}
@@ -816,13 +821,15 @@ export function ActivosAmbientePanel({
                           Editar ({copiarToolbar.count})
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={copiarToolbar.onMover}
-                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                      >
-                        Mover ({copiarToolbar.count})
-                      </button>
+                      {copiarToolbar.onMover && (
+                        <button
+                          type="button"
+                          onClick={copiarToolbar.onMover}
+                          className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          Mover ({copiarToolbar.count})
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={copiarToolbar.onOpen}
@@ -858,6 +865,7 @@ export function ActivosAmbientePanel({
           gestionPreregistros={esAmbientePreregistro ? gestionPreregistrosConfig : undefined}
           onActivoEliminado={(id) => quitarActivos([id])}
           modoAdmin={isAdmin}
+          limitarAdminAPreregistro={adminSoloPreregistro}
           mostrarEstadoRegistro={!esAmbientePreregistro}
           mostrarPosibleAmbiente={esAmbientePreregistro}
           emptyActionLabel={nuevoLabel}

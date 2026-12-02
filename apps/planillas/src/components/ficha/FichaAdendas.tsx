@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ConfirmDialog, useToast } from "@inventario/ui";
 import { panelCardClass } from "@inventario/ui/panel";
@@ -21,6 +21,8 @@ import { DOCUMENTO_ACCEPT } from "@/lib/documento-storage";
 import { EliminarPdfAdenda } from "@/components/ficha/ConfirmarEliminarArchivo";
 import { DocumentoPrevisualizacion, MarcoPrevisualizacion } from "@/components/ficha/DocumentoPrevisualizacion";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { OpcionSepararPaginas, useSepararPaginas } from "@/components/ficha/OpcionSepararPaginas";
+import { contarPaginasPdf } from "@/lib/recortar-pdf";
 import { descargarAdendaWord } from "@/lib/descargar-adenda-word";
 import { nombreBaseAdenda } from "@/lib/nombre-archivo";
 import {
@@ -64,6 +66,8 @@ export function FichaAdendas({
   const [eliminando, setEliminando] = useState<AdendaRow | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [archivoAdenda, setArchivoAdenda] = useState<File | null>(null);
+  const paginas = useSepararPaginas(archivoAdenda);
+  const pedidoArchivo = useRef(0);
 
   async function onGenerar(formData: FormData) {
     setPending("generar");
@@ -86,6 +90,29 @@ export function FichaAdendas({
     const descarga = await descargarAdendaWord(relacionId, adendaId);
     setPending(null);
     if (descarga.error) pushToast(descarga.error, "error");
+  }
+
+  async function onElegirPdf(adenda: AdendaRow, file: File | null) {
+    const pedido = ++pedidoArchivo.current;
+    setArchivoAdenda(file);
+    if (!file) return;
+    const pdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (!pdf) {
+      void onSubir(adenda, file);
+      return;
+    }
+    const result = await contarPaginasPdf(file);
+    if (pedidoArchivo.current !== pedido) return;
+    if (!result.total || result.total <= 1) void onSubir(adenda, file);
+  }
+
+  async function onGuardarPdf(adenda: AdendaRow) {
+    const preparado = await paginas.archivoParaSubir();
+    if (preparado.error || !preparado.file) {
+      pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+      return;
+    }
+    await onSubir(adenda, preparado.file);
   }
 
   async function onSubir(adenda: AdendaRow, file: File) {
@@ -200,7 +227,7 @@ export function FichaAdendas({
           <MarcoPrevisualizacion
             titulo={`PDF firmado de la adenda ${abierto.numero}`}
             storagePath={archivoAdenda ? null : abierto.storage_path}
-            file={archivoAdenda}
+            file={paginas.vista}
             nombreDescarga={nombreBaseAdenda({
               numero: trabajador.numero,
               tipo: abierto.tipo,
@@ -209,6 +236,7 @@ export function FichaAdendas({
               fecha: abierto.fecha_vigencia,
             })}
           >
+          <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             {abierto.storage_path || archivoAdenda ? null : <span className="text-sm text-muted-foreground">Sin PDF</span>}
             <DocumentoFileInput
@@ -222,12 +250,19 @@ export function FichaAdendas({
                     ? "Reemplazar PDF"
                     : "Subir PDF"
               }
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF."
-              onFileChange={(file) => {
-                setArchivoAdenda(file);
-                if (file) void onSubir(abierto, file);
-              }}
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Si viene unido, puede separar las páginas."
+              onFileChange={(file) => void onElegirPdf(abierto, file)}
             />
+            {archivoAdenda && paginas.varias ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={pending !== null || paginas.bloqueado}
+                onClick={() => void onGuardarPdf(abierto)}
+              >
+                {pending === `pdf-${abierto.id}` ? "Subiendo…" : paginas.activo ? "Guardar páginas" : "Guardar PDF"}
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
@@ -245,6 +280,18 @@ export function FichaAdendas({
             {abierto.storage_path ? (
               <EliminarPdfAdenda relacionId={relacionId} adendaId={abierto.id} disabled={pending !== null} />
             ) : null}
+          </div>
+          {archivoAdenda ? (
+            <OpcionSepararPaginas
+              file={archivoAdenda}
+              varias={paginas.varias}
+              separar={paginas.separar}
+              onSeparar={paginas.cambiarSeparar}
+              clave={paginas.clave}
+              disabled={pending !== null}
+              onEstado={paginas.setEstado}
+            />
+          ) : null}
           </div>
           </MarcoPrevisualizacion>
         </section>

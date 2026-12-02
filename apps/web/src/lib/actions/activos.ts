@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { Activo, CategoriaBien, EstadoBien, EstadoRegistro, OrigenBien } from "@inventario/types";
-import { rutaUbicacionFisica } from "@inventario/types";
+import { rechazoCambioAdmin, rutaUbicacionFisica } from "@inventario/types";
 import {
   MAX_ACTIVOS_SIMILARES_CANTIDAD,
   applyCuentaContableToPayloadIfProvided,
@@ -143,6 +143,8 @@ export async function createActivo(input: CreateActivoInput) {
   let ambienteMenajeId = input.ambiente_id || input.posible_ambiente_id || "";
 
   if (esMenajeAlta) {
+    const bloqueoMenaje = rechazoCambioAdmin(profile);
+    if (bloqueoMenaje) return { error: bloqueoMenaje };
     if (
       esAdminEntidad &&
       (!profile.entidad_id || (input.entidad_id && input.entidad_id !== profile.entidad_id))
@@ -395,6 +397,8 @@ export async function updateActivo(activoId: string, input: UpdateActivoInput) {
   if (profile.rol === "ADMIN_ENTIDAD" && existing.entidad_id !== profile.entidad_id) {
     return { error: "No autorizado." };
   }
+  const bloqueoEdicion = rechazoCambioAdmin(profile, existing.estado_registro);
+  if (bloqueoEdicion) return { error: bloqueoEdicion };
 
   const ambienteId = input.ambiente_id ?? existing.ambiente_id;
   let responsable: string | null = null;
@@ -776,6 +780,8 @@ export async function cambiarUbicacionActivo(
     if (existing.entidad_id !== profile.entidad_id) {
       return { error: "No autorizado." };
     }
+    const bloqueoMover = rechazoCambioAdmin(profile);
+    if (bloqueoMover) return { error: bloqueoMover };
   } else if (profile.rol !== "CONTADOR") {
     return { error: "No autorizado." };
   }
@@ -879,6 +885,8 @@ export async function darDeBajaMenaje(activoId: string, motivo: string, cantidad
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoBajaMenaje = rechazoCambioAdmin(profile);
+  if (bloqueoBajaMenaje) return { error: bloqueoBajaMenaje };
 
   const supabase = await createClient();
   if (profile.rol === "ADMIN_ENTIDAD") {
@@ -914,6 +922,8 @@ export async function eliminarMenaje(activoId: string) {
   if (profile.rol !== "CONTADOR" && profile.rol !== "ADMIN_ENTIDAD") {
     return { error: "No autorizado." };
   }
+  const bloqueoEliminarMenaje = rechazoCambioAdmin(profile);
+  if (bloqueoEliminarMenaje) return { error: bloqueoEliminarMenaje };
 
   const supabase = await createClient();
   const { data: existing, error: fetchError } = await supabase
@@ -1139,7 +1149,7 @@ export async function updateActivosSimilares(
 
   const { data: existing, error: fetchError } = await supabase
     .from("activos")
-    .select("entidad_id, ambiente_id")
+    .select("entidad_id, ambiente_id, estado_registro")
     .eq("id", activoId)
     .maybeSingle();
 
@@ -1150,6 +1160,8 @@ export async function updateActivosSimilares(
   if (profile.rol === "ADMIN_ENTIDAD" && existing.entidad_id !== profile.entidad_id) {
     return { error: "No autorizado." };
   }
+  const bloqueoSimilares = rechazoCambioAdmin(profile, existing.estado_registro);
+  if (bloqueoSimilares) return { error: bloqueoSimilares };
 
   const { data, error } = await supabase.rpc("update_activos_similares", {
     p_activo_id: activoId,
@@ -1188,7 +1200,7 @@ export async function updateActivosSeleccion(
   const supabase = await createClient();
   const { data: existentes, error: fetchError } = await supabase
     .from("activos")
-    .select("entidad_id, ambiente_id")
+    .select("entidad_id, ambiente_id, estado_registro")
     .in("id", unicos);
 
   if (fetchError) return { error: fetchError.message };
@@ -1199,6 +1211,10 @@ export async function updateActivosSeleccion(
   const entidadId = existentes[0]?.entidad_id;
   if (profile.rol === "ADMIN_ENTIDAD" && entidadId !== profile.entidad_id) {
     return { error: "No autorizado." };
+  }
+  if (existentes.some((row) => row.estado_registro !== "PREREGISTRADO")) {
+    const bloqueoSeleccion = rechazoCambioAdmin(profile);
+    if (bloqueoSeleccion) return { error: bloqueoSeleccion };
   }
 
   const { data, error } = await supabase.rpc("update_activos_seleccion", {

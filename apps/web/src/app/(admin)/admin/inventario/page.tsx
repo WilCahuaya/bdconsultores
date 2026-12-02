@@ -39,6 +39,7 @@ export default async function AdminInventarioGlobalPage({
   return (
     <InventarioGlobalPanel
       mode="admin"
+      puedeEditar={profile.puede_editar === true}
       entidades={[entidad]}
       activos={activos}
       initialEstado={initialEstado}

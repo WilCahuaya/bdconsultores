@@ -43,6 +43,7 @@ export default async function AdminAmbientesPage({
       responsables={responsables}
       visitasActivas={visitasActivas}
       visitasHistorial={visitasHistorial}
+      puedeEditar={profile.puede_editar === true}
       initialTab={
         tab === "espacios"
           ? "espacios"

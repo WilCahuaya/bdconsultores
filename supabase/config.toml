@@ -25,7 +25,7 @@ port = 54324
 
 [storage]
 enabled = true
-file_size_limit = "10MiB"
+file_size_limit = "100MiB"
 
 [auth]
 enabled = true

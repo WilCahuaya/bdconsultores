@@ -93,6 +93,30 @@ export async function resendInvitacionUsuario(userId: string) {
   return result;
 }
 
+export async function setPuedeEditar(userId: string, puedeEditar: boolean) {
+  await requireProfile("CONTADOR");
+  const supabase = await createClient();
+  const { data: target, error: fetchError } = await supabase
+    .from("profiles")
+    .select("id, rol")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (fetchError || !target) return { error: fetchError?.message ?? "Usuario no encontrado." };
+  if (target.rol !== "ADMIN_ENTIDAD") {
+    return { error: "Este permiso es solo para administradores de entidad." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ puede_editar: puedeEditar })
+    .eq("id", userId);
+
+  if (error) return { error: error.message };
+  revalidatePath("/contador/usuarios");
+  return { success: true as const };
+}
+
 export async function setUsuarioActivo(userId: string, activo: boolean) {
   const actor = await requireProfile("CONTADOR");
   const result = await setUsuarioActivoForAdmin({ userId, activo, actor });

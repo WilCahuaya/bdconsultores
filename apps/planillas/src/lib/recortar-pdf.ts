@@ -1,4 +1,4 @@
-import { DOCUMENTO_MAX_BYTES } from "@/lib/documento-storage";
+import { DOCUMENTO_MAX_BYTES, DOCUMENTO_MAX_ETIQUETA } from "@/lib/documento-storage";
 
 export function compactarPaginas(paginas: number[]): string {
   if (paginas.length === 0) return "";
@@ -118,7 +118,7 @@ export async function recortarPaginasPdf(
       for (const pagina of copiadas) destino.addPage(pagina);
       return destino.save();
     });
-    if (bytes.byteLength > DOCUMENTO_MAX_BYTES) return { error: "El PDF resultante supera 10 MB." };
+    if (bytes.byteLength > DOCUMENTO_MAX_BYTES) return { error: `El PDF resultante supera ${DOCUMENTO_MAX_ETIQUETA}.` };
     const base = file.name.replace(/\.pdf$/i, "").trim() || "certificado";
     return { file: new File([copiaBytes(bytes)], `${base}.pdf`, { type: "application/pdf" }) };
   } catch {
