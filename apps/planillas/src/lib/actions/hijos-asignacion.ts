@@ -86,17 +86,20 @@ export async function guardarHijosAsignacion(
     });
   }
 
-  const recibe = filas.some((fila) =>
-    evaluarHijo(
-      {
-        fechaNacimiento: fila.fecha_nacimiento,
-        menor: fila.menor,
-        estudios: fila.estudios_superiores,
-        discapacidad: fila.discapacidad,
-      },
-      hoy,
-    ).corresponde,
-  );
+  const recibe =
+    filas.length === 0
+      ? undefined
+      : filas.some((fila) =>
+          evaluarHijo(
+            {
+              fechaNacimiento: fila.fecha_nacimiento,
+              menor: fila.menor,
+              estudios: fila.estudios_superiores,
+              discapacidad: fila.discapacidad,
+            },
+            hoy,
+          ).corresponde,
+        );
 
   const db = await planillasDb();
   const { error: deleteError } = await db.from("hijos_asignacion").delete().eq("relacion_id", relacionId);
@@ -105,11 +108,13 @@ export async function guardarHijosAsignacion(
     const { error: insertError } = await db.from("hijos_asignacion").insert(filas);
     if (insertError) return { error: insertError.message };
   }
-  const { error: relError } = await db
-    .from("relaciones_laborales")
-    .update({ recibe_asignacion_familiar: recibe })
-    .eq("id", relacionId);
-  if (relError) return { error: relError.message };
+  if (recibe !== undefined) {
+    const { error: relError } = await db
+      .from("relaciones_laborales")
+      .update({ recibe_asignacion_familiar: recibe })
+      .eq("id", relacionId);
+    if (relError) return { error: relError.message };
+  }
 
   revalidatePath(`/trabajadores/${relacionId}`);
   revalidatePath(`/contratos/${relacionId}`);

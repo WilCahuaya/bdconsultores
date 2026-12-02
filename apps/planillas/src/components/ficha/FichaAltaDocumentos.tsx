@@ -484,7 +484,7 @@ function CapturaFicha({
               onChange={(event) => setRecibe(event.target.value)}
             />
             <p className="text-xs text-muted-foreground sm:col-span-2">
-              Si marca Sí, registre los hijos en Asignación familiar. Los S/ {ASIGNACION_FAMILIAR_SOLES.toFixed(2)} quedan solo cuando al menos uno corresponde.
+              Puede subir el sustento en Asignación familiar sin registrar hijos. Si los registra, los S/ {ASIGNACION_FAMILIAR_SOLES.toFixed(2)} quedan solo cuando al menos uno corresponde.
             </p>
           </div>
           {canWrite ? (
@@ -711,52 +711,64 @@ function CapturaAsignacion({
   const pideArchivo = hijos.length === 0 || corresponde;
   const hint =
     hijos.length === 0
-      ? "Agregue cada hijo con nombre completo y fecha de nacimiento. Marque si es menor de 18, por estudios superiores o por discapacidad."
+      ? "Puede subir el sustento sin registrar hijos. Si agrega alguno, indique nombre completo, fecha de nacimiento y si es menor de 18, por estudios superiores o por discapacidad."
       : hintArchivoAsignacion(evaluaciones);
 
   function actualizar(key: string, patch: Partial<HijoForm>) {
     setHijos((actual) => actual.map((hijo) => (hijo.key === key ? { ...hijo, ...patch } : hijo)));
   }
 
+  async function subirArchivo() {
+    if (!file || !documento) return null;
+    const upload = await uploadDocumentoFile(entidadId, relacionId, documento.id, file, documento.storage_path);
+    if (upload.error || !upload.path) return upload.error ?? "No se pudo subir el documento.";
+    const savedFile = await setDocumentoArchivo(relacionId, documento.id, upload.path);
+    return savedFile.error ?? null;
+  }
+
   async function guardar() {
-    if (hijos.length === 0) {
-      pushToast("Agregue al menos un hijo.", "error");
+    if (hijos.length === 0 && hijosIniciales.length === 0 && !file && !documento?.storage_path) {
+      pushToast("Suba el archivo de asignación familiar.", "error");
       return;
     }
     setPending(true);
-    const saved = await guardarHijosAsignacion(
-      relacionId,
-      hijos.map((hijo) => ({
-        nombre: hijo.nombre,
-        fechaNacimiento: hijo.fecha,
-        menor: hijo.menor,
-        estudios: hijo.estudios,
-        discapacidad: hijo.discapacidad,
-      })),
-    );
-    if (saved.error) {
-      setPending(false);
-      pushToast(saved.error, "error");
-      return;
-    }
-    if (saved.recibe && !file && !documento?.storage_path) {
-      setPending(false);
-      pushToast("Hijos guardados. Falta el archivo con el sustento.", "error");
-      router.refresh();
-      return;
-    }
-    if (saved.recibe && file && documento) {
-      const upload = await uploadDocumentoFile(entidadId, relacionId, documento.id, file, documento.storage_path);
-      if (upload.error || !upload.path) {
+    let recibe = false;
+    if (hijos.length > 0) {
+      const saved = await guardarHijosAsignacion(
+        relacionId,
+        hijos.map((hijo) => ({
+          nombre: hijo.nombre,
+          fechaNacimiento: hijo.fecha,
+          menor: hijo.menor,
+          estudios: hijo.estudios,
+          discapacidad: hijo.discapacidad,
+        })),
+      );
+      if (saved.error) {
         setPending(false);
-        pushToast(upload.error ?? "No se pudo subir el documento.", "error");
+        pushToast(saved.error, "error");
+        return;
+      }
+      recibe = Boolean(saved.recibe);
+      if (recibe && !file && !documento?.storage_path) {
+        setPending(false);
+        pushToast("Hijos guardados. Falta el archivo con el sustento.", "error");
         router.refresh();
         return;
       }
-      const savedFile = await setDocumentoArchivo(relacionId, documento.id, upload.path);
-      if (savedFile.error) {
+    } else if (hijosIniciales.length > 0) {
+      const saved = await guardarHijosAsignacion(relacionId, []);
+      if (saved.error) {
         setPending(false);
-        pushToast(savedFile.error, "error");
+        pushToast(saved.error, "error");
+        return;
+      }
+    }
+    if (file) {
+      const errorArchivo = await subirArchivo();
+      if (errorArchivo) {
+        setPending(false);
+        pushToast(errorArchivo, "error");
         router.refresh();
         return;
       }
@@ -764,9 +776,11 @@ function CapturaAsignacion({
     setPending(false);
     setFile(null);
     pushToast(
-      saved.recibe
-        ? "Asignación familiar guardada."
-        : "Hijos guardados. Con estos datos no corresponde la asignación.",
+      hijos.length === 0
+        ? "Documento de asignación familiar guardado."
+        : recibe
+          ? "Asignación familiar guardada."
+          : "Hijos guardados. Con estos datos no corresponde la asignación.",
     );
     router.refresh();
   }
@@ -786,7 +800,7 @@ function CapturaAsignacion({
       storagePath={documento?.storage_path}
       alerta={pideArchivo && !tieneArchivo}
       alertaNombre="asignación familiar"
-      textoListo={corresponde ? "Documento cargado" : "No corresponde asignación"}
+      textoListo={hijos.length === 0 || corresponde || tieneArchivo ? "Documento cargado" : "No corresponde asignación"}
       hint={hint}
       preview={preview}
       datos={
@@ -886,7 +900,7 @@ function CapturaAsignacion({
               Agregar hijo
             </Button>
           ) : null}
-          {canWrite && (corresponde || file || documento?.storage_path) ? (
+          {canWrite ? (
             <DocumentoFileInput
               accept={DOCUMENTO_ACCEPT}
               disabled={pending}
