@@ -15,7 +15,7 @@ import { puedeEditarFichaLaboral, puedeEscribirPlanillas, requirePlanillasProfil
 import { getEntidadPlanillas } from "@/lib/actions/entidades";
 import { getTrabajador, listTrabajadores, type TrabajadorListItem } from "@/lib/actions/trabajadores";
 import { representanteDesdeEntidad } from "@/lib/representante-contrato";
-import { altasAfiliacionListas, flujoDesdeTrabajador } from "@/lib/flujo-ficha";
+import { altasAfiliacionListas, flujoDesdeTrabajador, solicitudRegistroAplica } from "@/lib/flujo-ficha";
 import {
   isUuid,
   pathPerteneceAlDocumento,
@@ -253,10 +253,11 @@ async function hayRespaldoDeContrato(
   relacionId: string,
   documentoId: string | null | undefined,
   solicitudId: string | null | undefined,
+  jornada: string | null | undefined,
 ): Promise<{ error?: string; ok: boolean }> {
   const pdf = await hayPdfFirmadoDeContrato(relacionId, documentoId);
   if (pdf.error || pdf.ok) return pdf;
-  if (!solicitudId) return { ok: false };
+  if (!solicitudRegistroAplica(jornada) || !solicitudId) return { ok: false };
   const db = await planillasDb();
   const { data, error } = await db
     .from("solicitudes_registro")
@@ -415,7 +416,7 @@ export async function confirmarContratoFirmado(
   const db = await planillasDb();
   const { data: contrato, error: loadError } = await db
     .from("contratos")
-    .select("id, version, estado, documento_id, solicitud_registro_id")
+    .select("id, version, estado, documento_id, solicitud_registro_id, jornada")
     .eq("id", contratoId)
     .eq("relacion_id", relacionId)
     .maybeSingle();
@@ -425,14 +426,20 @@ export async function confirmarContratoFirmado(
     return { error: "Este contrato ya está cerrado." };
   }
 
+  const jornada = contrato.jornada as string | null;
   const respaldo = await hayRespaldoDeContrato(
     relacionId,
     contrato.documento_id as string | null,
     contrato.solicitud_registro_id as string | null,
+    jornada,
   );
   if (respaldo.error) return { error: respaldo.error };
   if (!respaldo.ok) {
-    return { error: "Suba el contrato firmado o enlace una solicitud de registro antes de guardar los datos." };
+    return {
+      error: solicitudRegistroAplica(jornada)
+        ? "Suba el contrato firmado o enlace una solicitud de registro antes de guardar los datos."
+        : "Suba el contrato firmado antes de guardar los datos.",
+    };
   }
 
   const { data: hermanos, error: hermanosError } = await db
@@ -557,7 +564,7 @@ export async function marcarContratoRecogido(
   const db = await planillasDb();
   const { data: contrato, error: loadError } = await db
     .from("contratos")
-    .select("id, estado, datos_confirmados, documento_id, solicitud_registro_id")
+    .select("id, estado, datos_confirmados, documento_id, solicitud_registro_id, jornada")
     .eq("id", contratoId)
     .eq("relacion_id", relacionId)
     .maybeSingle();
@@ -575,14 +582,20 @@ export async function marcarContratoRecogido(
     return { error: "Valide el contrato con el documento firmado antes de marcarlo Recogido." };
   }
 
+  const jornada = contrato.jornada as string | null;
   const respaldo = await hayRespaldoDeContrato(
     relacionId,
     contrato.documento_id as string | null,
     contrato.solicitud_registro_id as string | null,
+    jornada,
   );
   if (respaldo.error) return { error: respaldo.error };
   if (!respaldo.ok) {
-    return { error: "Suba el contrato firmado o enlace una solicitud de registro antes de marcarlo como recogido." };
+    return {
+      error: solicitudRegistroAplica(jornada)
+        ? "Suba el contrato firmado o enlace una solicitud de registro antes de marcarlo como recogido."
+        : "Suba el contrato firmado antes de marcarlo como recogido.",
+    };
   }
 
   const { error } = await db

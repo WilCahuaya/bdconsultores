@@ -242,6 +242,7 @@ export function FichaResumen({
         datos_confirmados: item.datos_confirmados,
         documento_id: item.documento_id,
         solicitud_storage_path: respaldo?.solicitud_storage_path ?? null,
+        jornada: item.jornada,
       },
       documentos,
     );

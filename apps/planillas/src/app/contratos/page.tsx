@@ -78,6 +78,17 @@ function CeldaSistemaPension({ flujo }: { flujo: ReturnType<typeof flujoDesdeTra
   );
 }
 
+function CeldaSolicitudMt({ jornada, tieneSolicitud }: { jornada: string | null | undefined; tieneSolicitud: boolean }) {
+  if (jornada === "TIEMPO_COMPLETO") {
+    return (
+      <span className="text-muted-foreground" title="El tiempo completo no lleva solicitud al MT">
+        —
+      </span>
+    );
+  }
+  return <Marca listo={tieneSolicitud} />;
+}
+
 function MarcaAsignacion({ recibe, cargado }: { recibe: boolean | null; cargado: boolean }) {
   if (cargado) return <Marca listo />;
   if (recibe) return <Marca listo={false} />;
@@ -238,7 +249,7 @@ export default async function ContratosPage({
                     <th className="px-3 py-2 font-medium" title="PDF firmado del contrato más reciente">
                       Contrato firmado
                     </th>
-                    <th className="px-3 py-2 font-medium" title="Solicitud de registro al MTPE del contrato más reciente">
+                    <th className="px-3 py-2 font-medium" title="Solicitud de registro al MTPE. No aplica en tiempo completo.">
                       Solicitud al MT
                     </th>
                     <th className="px-3 py-2 font-medium">Fecha de alta</th>
@@ -307,7 +318,10 @@ export default async function ContratosPage({
                             <Marca listo={respaldos.pdf} />
                           </td>
                           <td className="px-3 py-2">
-                            <Marca listo={respaldos.solicitud} />
+                            <CeldaSolicitudMt
+                              jornada={ultimo?.jornada ?? trabajador.jornada}
+                              tieneSolicitud={respaldos.solicitud}
+                            />
                           </td>
                           <td className="whitespace-nowrap px-3 py-2">
                             {fechaAlta ? formatFechaPlanilla(fechaAlta) : <span className="text-muted-foreground">—</span>}

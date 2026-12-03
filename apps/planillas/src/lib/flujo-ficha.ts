@@ -76,6 +76,7 @@ export type FlujoContrato = {
   documento_id?: string | null;
   solicitud_registro_id?: string | null;
   solicitud_storage_path?: string | null;
+  jornada?: string | null;
 };
 
 export type FlujoPension = {
@@ -131,12 +132,29 @@ export function documentoCargado(docs: FlujoDocumento[], tipo: TipoDocumentoPlan
   return docs.some((d) => d.tipo === tipo && d.estado === "SI" && Boolean(d.storage_path));
 }
 
+/** La solicitud de registro al MT solo corresponde al tiempo parcial. */
+export function solicitudRegistroAplica(jornada: string | null | undefined): boolean {
+  return jornada !== "TIEMPO_COMPLETO";
+}
+
+export function etiquetaSubirRespaldo(jornada: string | null | undefined): string {
+  return solicitudRegistroAplica(jornada)
+    ? "Subir contrato firmado o solicitud de registro"
+    : "Subir contrato firmado";
+}
+
+export function etiquetaFaltaRespaldo(jornada: string | null | undefined): string {
+  return solicitudRegistroAplica(jornada)
+    ? "Falta el contrato firmado o la solicitud de registro"
+    : "Falta el contrato firmado";
+}
+
 export function contratoTieneFirmado(
-  contrato: Pick<FlujoContrato, "documento_id" | "solicitud_storage_path"> | null | undefined,
+  contrato: Pick<FlujoContrato, "documento_id" | "solicitud_storage_path" | "jornada"> | null | undefined,
   docs: FlujoDocumento[],
 ): boolean {
   if (!contrato) return false;
-  const solicitud = Boolean(contrato.solicitud_storage_path);
+  const solicitud = solicitudRegistroAplica(contrato.jornada) && Boolean(contrato.solicitud_storage_path);
   if (contrato.documento_id) {
     const pdf = docs.some(
       (d) => d.id === contrato.documento_id && d.estado === "SI" && Boolean(d.storage_path),
@@ -257,20 +275,21 @@ export function etiquetaDocumentosSubidos(pdf: boolean, solicitud: boolean): Eti
 }
 
 export function documentosSubidosDeContrato(
-  contrato: Pick<FlujoContrato, "documento_id" | "solicitud_storage_path"> | null | undefined,
+  contrato: Pick<FlujoContrato, "documento_id" | "solicitud_storage_path" | "jornada"> | null | undefined,
   docs: FlujoDocumento[],
 ): { pdf: boolean; solicitud: boolean; etiqueta: EtiquetaDocumentosContrato | null } {
   if (!contrato) return { pdf: false, solicitud: false, etiqueta: null };
   const pdf = contrato.documento_id
     ? contratoTienePdfPropio(contrato, docs)
     : documentoCargado(docs, "CONTRATO_FIRMADO");
-  const solicitud = Boolean(contrato.solicitud_storage_path?.trim());
+  const solicitud =
+    solicitudRegistroAplica(contrato.jornada) && Boolean(contrato.solicitud_storage_path?.trim());
   return { pdf, solicitud, etiqueta: etiquetaDocumentosSubidos(pdf, solicitud) };
 }
 
 /** Elaborado sin respaldo, validado al subir PDF o solicitud, alta si el T-Registro ya se dio. */
 export function estadoVisibleContrato(
-  contrato: Pick<FlujoContrato, "documento_id" | "solicitud_storage_path">,
+  contrato: Pick<FlujoContrato, "documento_id" | "solicitud_storage_path" | "jornada">,
   docs: FlujoDocumento[],
   alta: boolean,
 ): {
@@ -295,13 +314,13 @@ export function claseTonoEstadoContrato(tono: TonoEstadoContrato): string {
 }
 
 export function etiquetaEstadoRespaldoContrato(
-  contrato: Pick<FlujoContrato, "estado" | "datos_confirmados" | "documento_id" | "solicitud_storage_path">,
+  contrato: Pick<FlujoContrato, "estado" | "datos_confirmados" | "documento_id" | "solicitud_storage_path" | "jornada">,
   docs: Pick<FlujoDocumento, "id" | "estado" | "storage_path">[],
 ): "Elaborado" | "Validado por contrato" | "Solicitud" {
   const validado = Boolean(contrato.datos_confirmados) || ESTADOS_CONTRATO_VALIDADO.has(contrato.estado);
   if (!validado) return "Elaborado";
   if (contratoTienePdfPropio(contrato, docs)) return "Validado por contrato";
-  if (contrato.solicitud_storage_path?.trim()) return "Solicitud";
+  if (solicitudRegistroAplica(contrato.jornada) && contrato.solicitud_storage_path?.trim()) return "Solicitud";
   return "Elaborado";
 }
 
@@ -561,7 +580,7 @@ export function faltasPorPaso(input: FlujoFichaInput): FaltasPasosAlta {
   const firmado = contratoTieneFirmado(borrador, input.documentos);
   const contratos: FaltaPaso[] = [];
   if (borrador && !confirmado) {
-    if (!firmado) contratos.push({ id: "firmar", etiqueta: "Subir contrato firmado o solicitud de registro" });
+    if (!firmado) contratos.push({ id: "firmar", etiqueta: etiquetaSubirRespaldo(borrador?.jornada ?? input.jornada) });
     contratos.push({ id: "confirmar", etiqueta: "Confirmar datos del respaldo" });
   }
 
@@ -636,10 +655,10 @@ export function resolverSiguientePaso(input: FlujoFichaInput, esEstudio: boolean
     return { paso: "contratos", tab: "contratos", etiqueta: "Presentar contrato al MTPE", rol: "empresa" };
   }
   if (borrador && vigente?.estado === "PRESENTADO_MTPE" && !firmado) {
-    return { paso: "contratos", tab: "contratos", etiqueta: "Subir contrato firmado o solicitud de registro", rol: "empresa" };
+    return { paso: "contratos", tab: "contratos", etiqueta: etiquetaSubirRespaldo(borrador?.jornada ?? vigente?.jornada ?? input.jornada), rol: "empresa" };
   }
   if (borrador && !firmado) {
-    return { paso: "contratos", tab: "contratos", etiqueta: "Subir contrato firmado o solicitud de registro", rol: "empresa" };
+    return { paso: "contratos", tab: "contratos", etiqueta: etiquetaSubirRespaldo(borrador?.jornada ?? vigente?.jornada ?? input.jornada), rol: "empresa" };
   }
   if (borrador && firmado) {
     return { paso: "contratos", tab: "contratos", etiqueta: "Validar contrato", rol: "empresa" };
@@ -882,10 +901,10 @@ export function resolverEtapaContrato(
     return { id: "mtpe", etiqueta: "Falta presentar el contrato al MTPE", tab: "contratos", rol: "empresa", pendiente: true };
   }
   if (borrador && vigente?.estado === "PRESENTADO_MTPE" && !firmado) {
-    return { id: "firmar", etiqueta: "Falta el contrato firmado o la solicitud de registro", tab: "contratos", rol: "empresa", pendiente: true };
+    return { id: "firmar", etiqueta: etiquetaFaltaRespaldo(borrador?.jornada ?? vigente?.jornada ?? flujo.jornada), tab: "contratos", rol: "empresa", pendiente: true };
   }
   if (borrador && !firmado) {
-    return { id: "firmar", etiqueta: "Falta el contrato firmado o la solicitud de registro", tab: "contratos", rol: "empresa", pendiente: true };
+    return { id: "firmar", etiqueta: etiquetaFaltaRespaldo(borrador?.jornada ?? vigente?.jornada ?? flujo.jornada), tab: "contratos", rol: "empresa", pendiente: true };
   }
   if (borrador && firmado) {
     return { id: "confirmar", etiqueta: "Falta validar el contrato", tab: "contratos", rol: "empresa", pendiente: true };

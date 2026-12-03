@@ -9,6 +9,7 @@ import { trabajadorActivoEnMes } from "@/lib/horario-asistencia";
 import {
   afpConNombreYCuspp,
   contratoTieneFirmado,
+  solicitudRegistroAplica,
   tRegistroAltaLista,
   type FlujoDocumento,
   type FlujoTRegistro,
@@ -106,8 +107,9 @@ export async function listTableroMando(mes: string): Promise<TableroMando> {
       created_at: string | null;
       documento_id: string | null;
       solicitud_registro_id: string | null;
+      jornada: string | null;
       es_vigente: boolean;
-    }>("contratos", "relacion_id, estado, fecha_fin, created_at, documento_id, solicitud_registro_id, es_vigente", "entidad_id", entidadIds),
+    }>("contratos", "relacion_id, estado, fecha_fin, created_at, documento_id, solicitud_registro_id, jornada, es_vigente", "entidad_id", entidadIds),
     selectIn<{
       id: string;
       relacion_id: string;
@@ -214,7 +216,7 @@ export async function listTableroMando(mes: string): Promise<TableroMando> {
       vidaLeyFechaFin: vidaLeyPorRelacion.get(rel.id)?.fecha_fin ?? null,
       contratos: (contratosPorRelacion.get(rel.id) ?? []).map((c) => {
         const solicitud = c.solicitud_registro_id ? solicitudPorId.get(c.solicitud_registro_id) : undefined;
-        const solicitudPath = solicitud?.storage_path ?? null;
+        const solicitudPath = solicitudRegistroAplica(c.jornada) ? solicitud?.storage_path ?? null : null;
         const pdfOk = c.documento_id
           ? flujoDocs.some((d) => d.id === c.documento_id && d.estado === "SI" && Boolean(d.storage_path))
           : false;
@@ -227,7 +229,7 @@ export async function listTableroMando(mes: string): Promise<TableroMando> {
           fechaFin: c.fecha_fin,
           createdAt: c.created_at,
           firmado: contratoTieneFirmado(
-            { documento_id: c.documento_id, solicitud_storage_path: solicitudPath },
+            { documento_id: c.documento_id, solicitud_storage_path: solicitudPath, jornada: c.jornada },
             flujoDocs,
           ),
           docUpdatedAt: marcas.sort().at(-1) ?? null,

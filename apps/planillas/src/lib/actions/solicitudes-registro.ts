@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { entidadAlcance, puedeEditarFichaLaboral, requirePlanillasProfile } from "@/lib/auth/access";
 import { isUuid, pathPerteneceASolicitud } from "@/lib/documento-storage";
 import { nombreBaseSolicitudRegistro } from "@/lib/nombre-archivo";
+import { solicitudRegistroAplica } from "@/lib/flujo-ficha";
 import { contratoLibreParaSolicitudRegistro, etiquetaTrabajador } from "@/lib/planillas-labels";
 import { planillasDb } from "@/lib/supabase/planillas";
 
@@ -99,7 +100,7 @@ export async function contextoSolicitudesRegistro(entidadId: string): Promise<{
       .order("created_at", { ascending: false }),
     db
       .from("contratos")
-      .select("id, version, estado, relacion_id, solicitud_registro_id, fecha_fin")
+      .select("id, version, estado, relacion_id, solicitud_registro_id, fecha_fin, jornada")
       .eq("entidad_id", entidadId)
       .neq("estado", "BAJA"),
     db
@@ -128,6 +129,7 @@ export async function contextoSolicitudesRegistro(entidadId: string): Promise<{
     relacion_id: string;
     solicitud_registro_id: string | null;
     fecha_fin: string | null;
+    jornada: string | null;
   }[];
 
   function etiquetaContrato(relacionId: string, version: number): string {
@@ -167,6 +169,7 @@ export async function contextoSolicitudesRegistro(entidadId: string): Promise<{
     const relacion = relaciones.get(contrato.relacion_id);
     if (!relacion || relacion.estado !== "ACTIVA") continue;
     if (CERRADOS.has(contrato.estado)) continue;
+    if (!solicitudRegistroAplica(contrato.jornada)) continue;
     const previo = abiertos.get(contrato.relacion_id);
     if (!previo || contrato.version > previo.version) abiertos.set(contrato.relacion_id, contrato);
   }
@@ -193,6 +196,7 @@ type FilaContratoEmpresa = {
   estado: string;
   fecha_fin: string | null;
   solicitud_registro_id: string | null;
+  jornada: string | null;
 };
 
 async function contratosDeLaEmpresa(
@@ -205,12 +209,15 @@ async function contratosDeLaEmpresa(
   const db = await planillasDb();
   const { data, error } = await db
     .from("contratos")
-    .select("id, relacion_id, entidad_id, estado, fecha_fin, solicitud_registro_id")
+    .select("id, relacion_id, entidad_id, estado, fecha_fin, solicitud_registro_id, jornada")
     .in("id", ids);
   if (error) return { error: error.message };
   const rows = (data ?? []) as FilaContratoEmpresa[];
   if (rows.length !== ids.length) return { error: "Hay un contrato que no existe." };
   if (rows.some((row) => row.entidad_id !== entidadId)) return { error: "El contrato no es de esta empresa." };
+  if (rows.some((row) => !solicitudRegistroAplica(row.jornada))) {
+    return { error: "El tiempo completo no lleva solicitud de registro al MT." };
+  }
   if (rows.some((row) => CERRADOS.has(row.estado))) {
     return { error: "Un contrato dado de baja no se puede enlazar a la solicitud." };
   }

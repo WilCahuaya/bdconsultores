@@ -24,7 +24,7 @@ import { HorarioLaboralField } from "@/components/ficha/HorarioLaboralField";
 import { DireccionAfpnetFields, direccionAfpnetDesdePersona } from "@/components/ficha/DireccionAfpnetFields";
 import { DocumentoPrevisualizacion, MarcoPrevisualizacion } from "@/components/ficha/DocumentoPrevisualizacion";
 import { nombreBaseContrato } from "@/lib/nombre-archivo";
-import { contratoConfirmado, contratoPrimeroFirmado, type FlujoContrato, type FlujoDocumento } from "@/lib/flujo-ficha";
+import { contratoConfirmado, contratoPrimeroFirmado, solicitudRegistroAplica, type FlujoContrato, type FlujoDocumento } from "@/lib/flujo-ficha";
 
 function respaldoFirmado(
   contrato: FlujoContrato | null,
@@ -39,7 +39,7 @@ function respaldoFirmado(
     if (propio?.storage_path) return { path: propio.storage_path, titulo: titulos.contrato };
   }
   const solicitud = contrato.solicitud_storage_path?.trim();
-  if (solicitud) return { path: solicitud, titulo: titulos.solicitud };
+  if (solicitud && solicitudRegistroAplica(contrato.jornada)) return { path: solicitud, titulo: titulos.solicitud };
   return null;
 }
 

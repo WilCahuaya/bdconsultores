@@ -31,6 +31,7 @@ import {
   ETIQUETA_FALTA_CONTRATO_FIRMADO_VALIDADO,
   faltaContratoFirmadoUltimoValidado,
   etiquetaDocumentosSubidos,
+  solicitudRegistroAplica,
 } from "@/lib/flujo-ficha";
 
 function abrirVistaPrevia(relacionId: string, contratoId: string) {
@@ -193,10 +194,15 @@ export function FichaContratos({
   const firmando = contratos.find((c) => c.id === firmandoId) ?? null;
   const pdfFirmando = firmando ? documentoDeContrato(firmando, documentos) : null;
   const tienePdfFirmando = firmando ? contratoTienePdf(firmando, documentos) : false;
-  const tieneSolicitudFirmando = firmando ? contratoTieneSolicitud(firmando, solicitudes) : false;
+  const solicitudAplicaFirmando = firmando
+    ? solicitudRegistroAplica(firmando.jornada ?? trabajador.jornada)
+    : false;
+  const tieneSolicitudFirmando =
+    solicitudAplicaFirmando && firmando ? contratoTieneSolicitud(firmando, solicitudes) : false;
   const tieneRespaldoFirmando = tienePdfFirmando || tieneSolicitudFirmando;
   const rutaContratoFirmado = tienePdfFirmando ? pdfFirmando?.storage_path ?? null : null;
-  const rutaSolicitudFirmando = firmando ? solicitudDeContrato(firmando, solicitudes)?.storage_path ?? null : null;
+  const rutaSolicitudFirmando =
+    solicitudAplicaFirmando && firmando ? solicitudDeContrato(firmando, solicitudes)?.storage_path ?? null : null;
   const verRespaldos = Boolean(
     firmando && vistaFirmandoId === firmando.id && (rutaContratoFirmado || rutaSolicitudFirmando),
   );
@@ -292,7 +298,12 @@ export function FichaContratos({
       return;
     }
     if (!tieneRespaldoFirmando) {
-      pushToast("Suba el contrato firmado o una solicitud de registro para poder validar.", "error");
+      pushToast(
+        solicitudAplicaFirmando
+          ? "Suba el contrato firmado o una solicitud de registro para poder validar."
+          : "Suba el contrato firmado para poder validar.",
+        "error",
+      );
       return;
     }
     setValidandoDatos(formData);
@@ -441,8 +452,12 @@ export function FichaContratos({
           title={`Respaldo del contrato · versión ${firmando.version}`}
           hint={
             firmando.datos_confirmados
-              ? "El contrato ya está validado. Si después encuentra el PDF firmado o la solicitud, súbalo aquí. Los datos guardados no cambian."
-              : "Suba el PDF firmado, la solicitud de registro, o ambos. Revise los datos del contrato y valídelo. El ingreso a la empresa no cambia."
+              ? solicitudAplicaFirmando
+                ? "El contrato ya está validado. Si después encuentra el PDF firmado o la solicitud, súbalo aquí. Los datos guardados no cambian."
+                : "El contrato ya está validado. Si después encuentra el PDF firmado, súbalo aquí. Los datos guardados no cambian."
+              : solicitudAplicaFirmando
+                ? "Suba el PDF firmado, la solicitud de registro, o ambos. Revise los datos del contrato y valídelo. El ingreso a la empresa no cambia."
+                : "Suba el PDF firmado. Revise los datos del contrato y valídelo. El ingreso a la empresa no cambia."
           }
         >
           <div className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-800 dark:bg-sky-950/40">
@@ -457,6 +472,7 @@ export function FichaContratos({
               descarga={descarga}
             />
           </div>
+          {solicitudAplicaFirmando ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
             <SolicitudRegistroContrato
               relacionId={relacionId}
@@ -469,6 +485,7 @@ export function FichaContratos({
               enlazables={enlazables}
             />
           </div>
+          ) : null}
           {canWrite &&
           !firmando.datos_confirmados &&
           firmando.estado !== "BAJA" &&
@@ -568,7 +585,9 @@ export function FichaContratos({
                   ) : (
                     <>
                       <p className="text-sm text-muted-foreground">
-                        Suba el contrato firmado o una solicitud de registro para poder validar.
+                        {solicitudAplicaFirmando
+                          ? "Suba el contrato firmado o una solicitud de registro para poder validar."
+                          : "Suba el contrato firmado para poder validar."}
                       </p>
                       <Button
                         type="button"
@@ -655,8 +674,10 @@ export function FichaContratos({
             ) : (
               contratos.map((c) => {
               const conPdf = contratoTienePdf(c, documentos);
-              const conSolicitud = contratoTieneSolicitud(c, solicitudes);
+              const aplicaSolicitud = solicitudRegistroAplica(c.jornada ?? trabajador.jornada);
+              const conSolicitud = aplicaSolicitud && contratoTieneSolicitud(c, solicitudes);
               const conRespaldo = conPdf || conSolicitud;
+              const faltaAlgunRespaldo = aplicaSolicitud ? !conPdf || !conSolicitud : !conPdf;
               const cerrado = c.estado === "RECOGIDO" || c.estado === "COMPLETO" || c.estado === "BAJA";
               const elaborado = c.estado === "ELABORADO" || c.estado === "PENDIENTE_DOCS";
               const presentado = c.estado === "PRESENTADO_MTPE";
@@ -674,11 +695,11 @@ export function FichaContratos({
                 ? "Subir respaldo"
                 : puedeValidar
                   ? "Validar contrato"
-                  : c.datos_confirmados && (!conPdf || !conSolicitud)
+                  : c.datos_confirmados && faltaAlgunRespaldo
                     ? "Agregar respaldo"
                     : "Ver respaldo";
               const iconoRespaldo =
-                !conRespaldo || (c.datos_confirmados && (!conPdf || !conSolicitud)) ? (
+                !conRespaldo || (c.datos_confirmados && faltaAlgunRespaldo) ? (
                   <IconRespaldo />
                 ) : puedeValidar ? (
                   <IconRecogido />

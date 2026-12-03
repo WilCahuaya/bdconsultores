@@ -18,6 +18,7 @@ import {
   altasAfiliacionListas,
   contratoMasReciente,
   documentoCargado,
+  solicitudRegistroAplica,
   estadoVisibleContrato,
   flujoDesdeTrabajador,
   hrefPasoTrabajador,
@@ -91,11 +92,20 @@ export type FilaPendienteTrabajador = {
   celdas: Record<ColumnaPendienteId, CeldaPendiente>;
 };
 
-const TITULO_ESTADO_CONTRATO: Record<EtiquetaEstadoContratoTabla, string> = {
-  Elaborado: "Contrato elaborado. Falta el PDF firmado o la solicitud de registro.",
-  Validado: "Contrato validado con PDF firmado o solicitud de registro.",
-  Alta: "Alta en T-Registro.",
-};
+function tituloEstadoContrato(etiqueta: EtiquetaEstadoContratoTabla, jornada: string | null | undefined): string {
+  const solicitud = solicitudRegistroAplica(jornada);
+  if (etiqueta === "Elaborado") {
+    return solicitud
+      ? "Contrato elaborado. Falta el PDF firmado o la solicitud de registro."
+      : "Contrato elaborado. Falta el PDF firmado.";
+  }
+  if (etiqueta === "Validado") {
+    return solicitud
+      ? "Contrato validado con PDF firmado o solicitud de registro."
+      : "Contrato validado con PDF firmado.";
+  }
+  return "Alta en T-Registro.";
+}
 
 function celdaPendiente(
   color: ColorPendiente,
@@ -160,7 +170,7 @@ function celdaEstadoContrato(trabajador: TrabajadorListItem): CeldaPendiente {
   const visible = estadoVisibleContrato(ultimo, flujo.documentos, tRegistroAltaLista(flujo));
   const color: ColorPendiente =
     visible.etiqueta === "Alta" ? "azul" : visible.etiqueta === "Validado" ? "verde" : "ambar";
-  return celdaPendiente(color, visible.etiqueta, TITULO_ESTADO_CONTRATO[visible.etiqueta], href);
+  return celdaPendiente(color, visible.etiqueta, tituloEstadoContrato(visible.etiqueta, ultimo.jornada), href);
 }
 
 function mesInicioEmpresa(iso: string | null | undefined): string {
@@ -171,7 +181,7 @@ function mesInicioEmpresa(iso: string | null | undefined): string {
 }
 
 function contratoConRespaldo(contrato: FlujoContrato, docs: FlujoDocumento[]): boolean {
-  if (contrato.solicitud_storage_path) return true;
+  if (solicitudRegistroAplica(contrato.jornada) && contrato.solicitud_storage_path) return true;
   if (!contrato.documento_id) return false;
   return docs.some((d) => d.id === contrato.documento_id && d.estado === "SI" && Boolean(d.storage_path));
 }
@@ -188,8 +198,15 @@ function resumenCese(trabajador: TrabajadorListItem, hoy: string) {
   const iso = isoFirmado ?? isoGenerado;
   const alerta = Boolean(iso && iso.slice(0, 7) <= hoy.slice(0, 7));
   const fecha = formatFechaPlanilla(iso);
-  let ceseTitulo = "Fin del último contrato firmado o con solicitud de registro.";
-  if (!iso) ceseTitulo = "Sin contrato firmado ni solicitud de registro.";
+  const mencionaSolicitud = solicitudRegistroAplica(conRespaldo?.jornada ?? trabajador.jornada);
+  let ceseTitulo = mencionaSolicitud
+    ? "Fin del último contrato firmado o con solicitud de registro."
+    : "Fin del último contrato firmado.";
+  if (!iso) {
+    ceseTitulo = mencionaSolicitud
+      ? "Sin contrato firmado ni solicitud de registro."
+      : "Sin contrato firmado.";
+  }
   else if (!isoFirmado && iso < hoy) ceseTitulo = `Contrato generado, sin firma. Vencido el ${fecha}.`;
   else if (!isoFirmado && alerta) ceseTitulo = `Contrato generado, sin firma. Vence este mes, el ${fecha}.`;
   else if (!isoFirmado) ceseTitulo = `Contrato generado, sin firma. Fin el ${fecha}.`;
