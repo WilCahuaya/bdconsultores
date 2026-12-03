@@ -28,13 +28,52 @@ import {
 } from "@/lib/flujo-ficha";
 import { compareTrabajadoresPorNumero, formatFechaPlanilla, formatNumeroTrabajador, nombreCompleto } from "@/lib/planillas-labels";
 
+function IconoEstado({ listo }: { listo: boolean }) {
+  if (listo) {
+    return (
+      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M4 4 12 12" strokeLinecap="round" />
+      <path d="M12 4 4 12" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function Marca({ listo }: { listo: boolean }) {
   if (!listo) return <span className="text-amber-800">Falta</span>;
   return (
     <span className="inline-flex text-emerald-700" title="Listo" aria-label="Listo">
-      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <IconoEstado listo />
+    </span>
+  );
+}
+
+function CeldaSistemaPension({ flujo }: { flujo: ReturnType<typeof flujoDesdeTrabajador> }) {
+  const tipo = flujo.pension?.tipo;
+  if (tipo === "ONP") return <span>ONP</span>;
+  if (tipo !== "AFP") {
+    return (
+      <span className="text-muted-foreground" title="Sin sistema de pensión">
+        —
+      </span>
+    );
+  }
+  const validado = pensionAltaLista(flujo) && !faltaCuspp(flujo.pension);
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span>AFP</span>
+      <span
+        className={validado ? "inline-flex text-emerald-700" : "inline-flex text-red-600"}
+        title={validado ? "AFP validada" : "AFP sin validar"}
+        aria-label={validado ? "AFP validada" : "AFP sin validar"}
+      >
+        <IconoEstado listo={validado} />
+      </span>
     </span>
   );
 }
@@ -203,7 +242,9 @@ export default async function ContratosPage({
                       Solicitud al MT
                     </th>
                     <th className="px-3 py-2 font-medium">Fecha de alta</th>
-                    <th className="px-3 py-2 font-medium">AFP</th>
+                    <th className="px-3 py-2 font-medium" title="AFP validada, AFP pendiente u ONP">
+                      Sistema de Pensiones
+                    </th>
                     <th className="px-3 py-2 font-medium">T-Registro</th>
                     <th className="px-3 py-2 font-medium">Estado</th>
                   </tr>
@@ -271,8 +312,8 @@ export default async function ContratosPage({
                           <td className="whitespace-nowrap px-3 py-2">
                             {fechaAlta ? formatFechaPlanilla(fechaAlta) : <span className="text-muted-foreground">—</span>}
                           </td>
-                          <td className="px-3 py-2">
-                            <Marca listo={pensionAltaLista(flujo) && !faltaCuspp(flujo.pension)} />
+                          <td className="whitespace-nowrap px-3 py-2">
+                            <CeldaSistemaPension flujo={flujo} />
                           </td>
                           <td className="px-3 py-2">
                             <Marca listo={tRegistroAltaLista(flujo)} />
