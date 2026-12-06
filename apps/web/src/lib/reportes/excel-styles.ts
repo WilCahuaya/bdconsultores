@@ -8,6 +8,14 @@ export const STYLE_TABLE_HEAD = {
   border: borderThin(),
 } as const;
 
+/** Subtotal de clase (Activo / Cuenta de orden) — igual que PDF. */
+export const STYLE_TABLE_SUBTOTAL = {
+  font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "0F172A" } },
+  fill: { fgColor: { rgb: "F1F5F9" }, patternType: "solid" },
+  alignment: { horizontal: "left", vertical: "center", wrapText: true },
+  border: borderThin(),
+} as const;
+
 /** Fila de totales — igual que PDF. */
 export const STYLE_TABLE_FOOT = {
   font: { name: "Calibri", sz: 9, bold: true, color: { rgb: "0F3460" } },

@@ -3,6 +3,7 @@ import {
   buildClasificacionResumen as buildClasificacionResumenCore,
   buildValorizacionTotales as buildValorizacionTotalesCore,
   resolveCuentaContableActivo,
+  tipoBienDesdeActivo,
   type ActivoValorizacionFuente,
 } from "@inventario/types";
 import type { ActivoReporte, ClasificacionResumen, ValorizacionTotales } from "./types";
@@ -33,6 +34,42 @@ export function buildValorizacionTotales(
     activos.map(activoReporteAValorizacion),
     fechaCorte,
   );
+}
+
+export interface ValorizacionTotalesPorClase {
+  activos: ValorizacionTotales;
+  cuentaOrden: ValorizacionTotales;
+  total: ValorizacionTotales;
+}
+
+function sumarValorizacion(
+  a: ValorizacionTotales,
+  b: ValorizacionTotales,
+): ValorizacionTotales {
+  return {
+    cantidad: a.cantidad + b.cantidad,
+    valorAdquisicion: a.valorAdquisicion + b.valorAdquisicion,
+    depreciacionAcumulada: a.depreciacionAcumulada + b.depreciacionAcumulada,
+    valorNeto: a.valorNeto + b.valorNeto,
+  };
+}
+
+/** Subtotal de activos, subtotal de cuenta de orden y total de ambos. */
+export function buildValorizacionTotalesPorClase(
+  activos: ActivoReporte[],
+  fechaCorte: Date,
+): ValorizacionTotalesPorClase {
+  const bienesActivo = activos.filter((activo) => tipoBienDesdeActivo(activo) === "ACTIVO");
+  const bienesCuentaOrden = activos.filter(
+    (activo) => tipoBienDesdeActivo(activo) === "CUENTA_ORDEN",
+  );
+  const totalesActivo = buildValorizacionTotales(bienesActivo, fechaCorte);
+  const totalesCuentaOrden = buildValorizacionTotales(bienesCuentaOrden, fechaCorte);
+  return {
+    activos: totalesActivo,
+    cuentaOrden: totalesCuentaOrden,
+    total: sumarValorizacion(totalesActivo, totalesCuentaOrden),
+  };
 }
 
 export function buildClasificacionResumen(

@@ -97,6 +97,8 @@ interface ActivosInventarioExcelViewProps {
   onSeleccionChange?: (ids: string[]) => void;
   onCommitSerie?: (activo: Activo, serie: string) => Promise<{ error?: string } | void>;
   puedeEditarSerie?: (activo: Activo) => boolean;
+  onCommitOrigen?: (activo: Activo, origen: Activo["origen"]) => Promise<{ error?: string } | void>;
+  puedeEditarOrigen?: (activo: Activo) => boolean;
 }
 
 function puedeCopiarBien(activo: Activo): boolean {
@@ -146,6 +148,8 @@ export function ActivosInventarioExcelView({
   onSeleccionChange,
   onCommitSerie,
   puedeEditarSerie,
+  onCommitOrigen,
+  puedeEditarOrigen,
 }: ActivosInventarioExcelViewProps) {
   const router = useRouter();
   const { pushToast } = useToast();
@@ -292,6 +296,8 @@ export function ActivosInventarioExcelView({
       procedenciaPorActivo={procedenciaPorActivo}
       onCommitSerie={onCommitSerie}
       puedeEditarSerie={puedeEditarSerie}
+      onCommitOrigen={onCommitOrigen}
+      puedeEditarOrigen={puedeEditarOrigen}
       embeddedInParentScroll={layout === "global-panel" || embeddedInParentScroll}
       tableScrollRef={layout === "global-panel" ? undefined : tableScrollRef}
       wrapClassName={viewMode === "cards" ? "is-hidden" : undefined}
@@ -587,6 +593,8 @@ export function ActivosInventarioExcelView({
       fechaCorte={fechaCorte}
       renderVisita={renderVisita}
       procedenciaPorActivo={procedenciaPorActivo}
+      onCommitOrigen={onCommitOrigen}
+      puedeEditarOrigen={puedeEditarOrigen}
     />
   );
 

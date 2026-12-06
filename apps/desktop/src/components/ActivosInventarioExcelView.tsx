@@ -14,7 +14,7 @@ import {
   CopiarBienesSeleccionDialog,
   EliminarPreregistradosBulkDialog,
   EstadoBienBadge,
-  OrigenBienBadge,
+  OrigenBienInlineEditor,
   fechaAdquisicionToneClass,
   InventarioTablaLeyenda,
   MoverBienesSeleccionDialog,
@@ -115,6 +115,7 @@ function ActivosInventarioMobileCards({
   puedeEliminarPreregistro = false,
   renderVisita,
   procedenciaPorActivo,
+  onCommitOrigen,
 }: {
   activos: ActivoConUbicacion[];
   entidadId: string;
@@ -138,6 +139,10 @@ function ActivosInventarioMobileCards({
   puedeEliminarPreregistro?: boolean;
   renderVisita?: (activo: ActivoConUbicacion) => ReactNode;
   procedenciaPorActivo?: Record<string, string>;
+  onCommitOrigen?: (
+    activo: ActivoConUbicacion,
+    origen: ActivoConUbicacion["origen"],
+  ) => Promise<{ error?: string } | void>;
 }) {
   if (activos.length === 0) {
     return (
@@ -206,7 +211,17 @@ function ActivosInventarioMobileCards({
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <EstadoBienBadge estado={activo.estado_bien} />
-                <OrigenBienBadge origen={activo.origen} />
+                <OrigenBienInlineEditor
+                  origen={activo.origen}
+                  nombre={activo.nombre}
+                  touch
+                  editable={
+                    Boolean(onCommitOrigen) && activo.estado_registro !== "DADO_DE_BAJA"
+                  }
+                  onCommit={
+                    onCommitOrigen ? (origen) => onCommitOrigen(activo, origen) : undefined
+                  }
+                />
               </div>
             </div>
 
@@ -338,6 +353,10 @@ interface ActivosInventarioExcelViewProps {
     activo: ActivoConUbicacion,
     serie: string,
   ) => Promise<{ error?: string } | void>;
+  onCommitOrigen?: (
+    activo: ActivoConUbicacion,
+    origen: ActivoConUbicacion["origen"],
+  ) => Promise<{ error?: string } | void>;
 }
 
 export function ActivosInventarioExcelView({
@@ -370,6 +389,7 @@ export function ActivosInventarioExcelView({
   onMarcarSiVisita,
   procedenciaPorActivo,
   onCommitSerie,
+  onCommitOrigen,
 }: ActivosInventarioExcelViewProps) {
   const preregistrados = useMemo(() => activos.filter(esActivoPreregistrado), [activos]);
   const gestionEnabled = Boolean(gestionPreregistros && preregistrados.length > 0);
@@ -665,6 +685,7 @@ export function ActivosInventarioExcelView({
         puedeEliminarPreregistro={puedeEliminarPreregistro}
         renderVisita={renderVisita}
         procedenciaPorActivo={procedenciaPorActivo}
+        onCommitOrigen={onCommitOrigen}
       />
     </div>
   );
@@ -696,6 +717,7 @@ export function ActivosInventarioExcelView({
       renderVisita={renderVisita}
       procedenciaPorActivo={procedenciaPorActivo}
       onCommitSerie={onCommitSerie}
+      onCommitOrigen={onCommitOrigen}
       renderComprobante={(activo) => <ComprobanteCell activo={activo} />}
       renderAcciones={(activo) => (
         <ActivosCampoAcciones

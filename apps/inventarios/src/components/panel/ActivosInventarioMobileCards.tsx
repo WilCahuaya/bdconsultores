@@ -10,7 +10,7 @@ import {
 } from "@inventario/types";
 import {
   EstadoBienBadge,
-  OrigenBienBadge,
+  OrigenBienInlineEditor,
   fechaAdquisicionToneClass,
   formatInventarioListaTexto,
   inventarioCuentaContable,
@@ -43,6 +43,8 @@ interface ActivosInventarioMobileCardsProps {
   fechaCorte?: Date;
   renderVisita?: (activo: Activo) => ReactNode;
   procedenciaPorActivo?: Record<string, string>;
+  onCommitOrigen?: (activo: Activo, origen: Activo["origen"]) => Promise<{ error?: string } | void>;
+  puedeEditarOrigen?: (activo: Activo) => boolean;
 }
 
 function InfoItem({
@@ -106,6 +108,8 @@ export function ActivosInventarioMobileCards({
   fechaCorte,
   renderVisita,
   procedenciaPorActivo,
+  onCommitOrigen,
+  puedeEditarOrigen,
 }: ActivosInventarioMobileCardsProps) {
   if (activos.length === 0) {
     return (
@@ -177,7 +181,18 @@ export function ActivosInventarioMobileCards({
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <EstadoBienBadge estado={activo.estado_bien} />
-                <OrigenBienBadge origen={activo.origen} />
+                <OrigenBienInlineEditor
+                  origen={activo.origen}
+                  nombre={activo.nombre}
+                  touch
+                  editable={
+                    Boolean(onCommitOrigen) &&
+                    (puedeEditarOrigen?.(activo) ?? activo.estado_registro !== "DADO_DE_BAJA")
+                  }
+                  onCommit={
+                    onCommitOrigen ? (origen) => onCommitOrigen(activo, origen) : undefined
+                  }
+                />
               </div>
             </div>
 

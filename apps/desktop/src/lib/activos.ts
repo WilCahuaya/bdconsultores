@@ -825,6 +825,75 @@ export async function updateActivoSerie(
   return {};
 }
 
+export async function updateActivoOrigen(
+  activoId: string,
+  origen: OrigenBien | null,
+): Promise<{ error?: string }> {
+  if (origen !== null && origen !== "CDSP" && origen !== "ASOCIACION") {
+    return { error: "Origen no válido." };
+  }
+
+  if (!isOnline()) {
+    const found = await findCachedActivoAcrossEntidades(activoId);
+    if (!found) return { error: "Activo no encontrado en la caché local." };
+    if (found.activo.estado_registro === "DADO_DE_BAJA") {
+      return { error: "El bien está dado de baja." };
+    }
+    const profile = await fetchProfile();
+    const bloqueo = profile ? rechazoCambioAdmin(profile, found.activo.estado_registro) : null;
+    if (bloqueo) return { error: bloqueo };
+    const { upsertCachedActivo } = await import("./offline");
+    await upsertCachedActivo(found.entidadId, {
+      ...found.activo,
+      origen,
+      updated_at: new Date().toISOString(),
+    });
+    await enqueueOfflineOp(
+      "activos:patchOrigen",
+      found.entidadId,
+      { activoId, origen },
+      activoId,
+    );
+    return {};
+  }
+
+  const profile = await fetchProfile();
+  if (!profile) return { error: "Sesión no válida." };
+
+  const supabase = getSupabaseClient();
+  const { data: existing, error: fetchError } = await supabase
+    .from("activos")
+    .select("estado_registro, entidad_id")
+    .eq("id", activoId)
+    .maybeSingle();
+
+  if (fetchError || !existing) {
+    return { error: fetchError?.message ?? "Activo no encontrado." };
+  }
+  if (existing.estado_registro === "DADO_DE_BAJA") {
+    return { error: "El bien está dado de baja." };
+  }
+  if (profile.rol === "ADMIN_ENTIDAD" && existing.entidad_id !== profile.entidad_id) {
+    return { error: "No autorizado." };
+  }
+  const bloqueo = rechazoCambioAdmin(profile, existing.estado_registro);
+  if (bloqueo) return { error: bloqueo };
+
+  const { error } = await supabase
+    .from("activos")
+    .update({ origen, updated_by: profile.id })
+    .eq("id", activoId);
+
+  if (error) return { error: error.message };
+
+  const found = await findCachedActivoAcrossEntidades(activoId);
+  if (found) {
+    const { upsertCachedActivo } = await import("./offline");
+    await upsertCachedActivo(found.entidadId, { ...found.activo, origen });
+  }
+  return {};
+}
+
 export async function cambiarUbicacionActivo(
   activoId: string,
   sedeId: string,

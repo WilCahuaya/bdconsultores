@@ -21,7 +21,7 @@ import {
   usePanelInventarioUnifiedScroll,
 } from "@inventario/ui/panel";
 import type { ActivoConUbicacion } from "../lib/activos";
-import { deleteActivosPreregistrados, updateActivoSerie } from "../lib/activos";
+import { deleteActivosPreregistrados, updateActivoOrigen, updateActivoSerie } from "../lib/activos";
 import {
   ORDEN_INVENTARIO_OPCIONES,
   ordenarActivosInventario,
@@ -171,6 +171,19 @@ export function ActivosCampoList({
         return result;
       }
       handleActivoUpdatedLocal({ ...activo, serie: serie.trim() || null });
+    },
+    [handleActivoUpdatedLocal, pushToast],
+  );
+
+  const guardarOrigen = useCallback(
+    async (activo: ActivoConUbicacion, origen: ActivoConUbicacion["origen"]) => {
+      const value = origen === "CDSP" || origen === "ASOCIACION" ? origen : null;
+      const result = await updateActivoOrigen(activo.id, value);
+      if (result.error) {
+        pushToast(result.error);
+        return result;
+      }
+      handleActivoUpdatedLocal({ ...activo, origen: value });
     },
     [handleActivoUpdatedLocal, pushToast],
   );
@@ -773,6 +786,7 @@ export function ActivosCampoList({
           ubicacionMultiplesSedes={isEntityInventario && mostrarSelectorSede}
           gestionPreregistros={gestionPreregistros}
           onActivoEliminado={(id) => quitarActivos([id])}
+          onCommitOrigen={guardarOrigen}
         />
       ) : isAmbiente ? (
         <ActivosInventarioExcelView
@@ -800,6 +814,7 @@ export function ActivosCampoList({
           onMarcarSiVisita={onMarcarSiVisita}
           procedenciaPorActivo={procedenciaPorActivo}
           onCommitSerie={guardarSerie}
+          onCommitOrigen={guardarOrigen}
         />
       ) : (
         <>
@@ -945,6 +960,7 @@ export function ActivosCampoList({
         onSelectionChange={setSelectedActivos}
         gestionPreregistros={gestionPreregistros}
         onActivoEliminado={(id) => quitarActivos([id])}
+        onCommitOrigen={guardarOrigen}
       />
       )}
     </div>

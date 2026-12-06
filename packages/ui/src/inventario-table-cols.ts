@@ -115,7 +115,7 @@ export const INVENTARIO_TABLE_ADMIN_COL_WIDTHS_PX = [
   84, // Estado
   118, // Importe PA/VM
   118, // Valor neto
-  96, // Origen
+  128, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -139,7 +139,7 @@ export const INVENTARIO_TABLE_ADMIN_PREREGISTRO_COL_WIDTHS_PX = [
   84, // Estado
   118, // Importe PA/VM
   118, // Valor neto
-  96, // Origen
+  128, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -180,7 +180,7 @@ export const INVENTARIO_TABLE_COL_WIDTHS_PX = [
   72, // Periodo
   118, // Dep. acum.
   118, // Valor neto
-  96, // Origen
+  128, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones
@@ -224,7 +224,7 @@ export const INVENTARIO_TABLE_COMPACT_COL_WIDTHS_PX = [
   84, // Estado
   118, // Precio PA/VM
   118, // Valor neto
-  96, // Origen
+  128, // Origen
   120, // Observación
   130, // CP
   112, // Acciones
@@ -245,7 +245,7 @@ export const INVENTARIO_TABLE_PREREGISTRO_COL_WIDTHS_PX = [
   148, // Cuenta contable
   84, // Estado
   118, // Precio
-  96, // Origen
+  128, // Origen
   120, // Observación
   112, // Acciones
 ] as const;
@@ -269,7 +269,7 @@ export const INVENTARIO_TABLE_FULL_PREREGISTRO_COL_WIDTHS_PX = [
   72, // Periodo
   118, // Dep. acum.
   118, // Valor neto
-  96, // Origen
+  128, // Origen
   120, // Observación
   130, // Comprobante
   112, // Acciones

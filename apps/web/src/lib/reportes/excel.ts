@@ -31,12 +31,13 @@ import {
   STYLE_SECTION_TITLE,
   STYLE_TABLE_FOOT,
   STYLE_TABLE_HEAD,
+  STYLE_TABLE_SUBTOTAL,
   addMerge,
   setCell,
 } from "./excel-styles";
 import {
   buildReporteRows,
-  buildValorizacionTotalesFila,
+  buildValorizacionSubtotalesFilas,
   esReporteDisenoExtendido,
   esReporteInventarioValorizado,
   headerDefLabel,
@@ -50,6 +51,7 @@ import {
   CLASIFICACION_HEADERS,
   buildClasificacionResumen,
   buildValorizacionTotales,
+  buildValorizacionTotalesPorClase,
   clasificacionToRows,
   clasificacionTotalRow,
   isClasificacionSectionTitleRow,
@@ -365,7 +367,7 @@ function writeTableSection(
   startRow: number,
   headerDefs: readonly ReporteTableHeaderDef[],
   rows: string[][],
-  footRow?: ValorizacionTotalesFila,
+  footRows?: ValorizacionTotalesFila[],
   fichaTable = false,
   formulario = false,
 ): number {
@@ -403,19 +405,20 @@ function writeTableSection(
     r++;
   }
 
-  if (footRow) {
+  for (const footRow of footRows ?? []) {
+    const style = footRow.nivel === "subtotal" ? STYLE_TABLE_SUBTOTAL : STYLE_TABLE_FOOT;
     const span = footRow.totalLabelSpan ?? 0;
     if (span >= 2) {
       setCell(ws, r, 0, footRow.cells[0] || "TOTAL", {
-        ...STYLE_TABLE_FOOT,
-        alignment: { horizontal: "center", vertical: "center", wrapText: true },
+        ...style,
+        alignment: { horizontal: "left", vertical: "center", wrapText: true },
       });
       mergeHorizontal(merges, r, 0, span - 1);
       for (let c = span; c < footRow.cells.length; c++) {
-        setCell(ws, r, c, footRow.cells[c]!, STYLE_TABLE_FOOT);
+        setCell(ws, r, c, footRow.cells[c]!, style);
       }
     } else {
-      footRow.cells.forEach((value, c) => setCell(ws, r, c, value, STYLE_TABLE_FOOT));
+      footRow.cells.forEach((value, c) => setCell(ws, r, c, value, style));
     }
     r++;
   }
@@ -478,10 +481,14 @@ export async function exportReporteExcel(
   const colCount = headerDefs.length;
 
   const inventarioValorizado = esReporteInventarioValorizado(ctx.reporteId);
-  const totales =
+  const porClase =
     inventarioValorizado && activos.length > 0
-      ? buildValorizacionTotales(activos, fechaCorte)
+      ? buildValorizacionTotalesPorClase(activos, fechaCorte)
       : null;
+  const totales = porClase?.total ?? null;
+  const footFilas = porClase
+    ? buildValorizacionSubtotalesFilas(headerDefs, porClase, ctx.reporteId)
+    : [];
 
   const ws: WorkSheet = {};
   const merges: Range[] = [];
@@ -498,9 +505,7 @@ export async function exportReporteExcel(
     nextRow,
     headerDefs,
     rows,
-    totales
-      ? buildValorizacionTotalesFila(headerDefs, totales, ctx.reporteId)
-      : undefined,
+    footFilas.length > 0 ? footFilas : undefined,
     useDisenoExtendido,
     formulario,
   );

@@ -690,6 +690,15 @@
     @apply xl:hidden;
   }
 
+  /* En el celular el inventario sigue en tabla: el origen necesita zona de dedo. */
+  @media (pointer: coarse) {
+    .origen-bien-trigger {
+      min-height: 2.75rem;
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+  }
+
   .panel-data-table-compact {
     @apply hidden;
   }

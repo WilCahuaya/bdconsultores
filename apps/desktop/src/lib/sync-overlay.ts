@@ -1,5 +1,5 @@
 import { upsertMasterItem, removeMasterItem } from "./master-cache";
-import { removeCachedActivo } from "./offline";
+import { listCachedActivos, removeCachedActivo, upsertCachedActivo } from "./offline";
 import { aplicarComprobantesMenajeLocalDesdeCola } from "./menaje-comprobantes-client";
 import { aplicarBajaMenajeLocal, aplicarEliminarMenajeLocal } from "./activos";
 import {
@@ -42,6 +42,15 @@ export async function reapplyPendingOverlays(): Promise<void> {
           destinoAmbienteId: (payload.destinoAmbienteId as string | null) ?? null,
           motivo: (payload.motivo as string | null) ?? null,
         });
+      } else if (item.operation === "activos:patchOrigen" && item.entidad_id) {
+        const activoId = String(payload.activoId ?? "");
+        const origen =
+          payload.origen === "CDSP" || payload.origen === "ASOCIACION" ? payload.origen : null;
+        const rows = await listCachedActivos(item.entidad_id);
+        const activo = rows.find((row) => row.id === activoId);
+        if (activo) {
+          await upsertCachedActivo(item.entidad_id, { ...activo, origen });
+        }
       } else if (item.operation === "menaje:baja") {
         if (payload.localBajaId && item.entidad_id) {
           await removeCachedActivo(item.entidad_id, String(payload.localBajaId));

@@ -307,6 +307,7 @@ export {
   inventarioTdFechaClass,
   formatInventarioListaTexto,
 } from "./inventario-table-cells";
+export { OrigenBienInlineEditor } from "./origen-bien-inline";
 export {
   ActivoDetalleSheet,
   type ActivoDetalle,

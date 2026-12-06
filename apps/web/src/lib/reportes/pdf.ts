@@ -22,7 +22,7 @@ import {
 import {
   buildPdfTableHead,
   buildReporteRows,
-  buildValorizacionTotalesFila,
+  buildValorizacionSubtotalesFilas,
   buildValorizacionTotalesFilaPdf,
   esReporteValorizadoTablaAmbiente,
   esReporteDisenoExtendido,
@@ -37,6 +37,7 @@ import {
   CLASIFICACION_HEADERS,
   buildClasificacionResumen,
   buildValorizacionTotales,
+  buildValorizacionTotalesPorClase,
   clasificacionToRows,
   clasificacionTotalRow,
   isClasificacionSectionTitleRow,
@@ -157,15 +158,14 @@ export async function exportReportePdf(
       ? measureEntidadDisenoHeaderEndY()
       : addInstitutionalHeader(doc, ctx, titulo, activos.length);
   const inventarioValorizado = esReporteInventarioValorizado(ctx.reporteId);
-  const totales =
+  const porClase =
     inventarioValorizado && activos.length > 0
-      ? buildValorizacionTotales(activos, fechaCorte)
+      ? buildValorizacionTotalesPorClase(activos, fechaCorte)
       : null;
-
-  const totalesFila =
-    totales != null
-      ? buildValorizacionTotalesFila(headerDefs, totales, ctx.reporteId)
-      : null;
+  const totales = porClase?.total ?? null;
+  const footFilas = porClase
+    ? buildValorizacionSubtotalesFilas(headerDefs, porClase, ctx.reporteId)
+    : [];
 
   const tableMargin = { left: 10, right: 10, top: 10, bottom: 14 };
   const pageW = doc.internal.pageSize.getWidth();
@@ -174,8 +174,8 @@ export async function exportReportePdf(
   autoTable(doc, {
     head: pdfHead,
     body: rows,
-    foot: totalesFila ? [buildValorizacionTotalesFilaPdf(totalesFila)] : undefined,
-    showFoot: totales ? "lastPage" : undefined,
+    foot: footFilas.length > 0 ? footFilas.map(buildValorizacionTotalesFilaPdf) : undefined,
+    showFoot: footFilas.length > 0 ? "lastPage" : undefined,
     showHead: "everyPage",
     startY,
     tableWidth: useDisenoExtendido ? tableWidth : undefined,
@@ -183,6 +183,15 @@ export async function exportReportePdf(
       ? reporteDisenoPdfColumnStyles(tableWidth, ctx.reporteId)
       : undefined,
     didParseCell: (data) => {
+      if (data.section === "foot") {
+        const esTotalGeneral = data.row.index === footFilas.length - 1;
+        if (!esTotalGeneral) {
+          data.cell.styles.fillColor = [241, 245, 249];
+          data.cell.styles.textColor = [15, 23, 42];
+        }
+        if (data.column.index === 0) data.cell.styles.halign = "left";
+        return;
+      }
       if (data.section === "head" && formulario) {
         data.cell.styles.fillColor = [255, 255, 255];
         data.cell.styles.textColor = [0, 0, 0];

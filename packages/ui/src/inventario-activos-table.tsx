@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Activo, InventarioColumnFilterOptions, InventarioColumnFilters } from "@inventario/types";
+import type { Activo, InventarioColumnFilterOptions, InventarioColumnFilters, OrigenBien } from "@inventario/types";
 import {
   buildValorizacionTotales,
   emptyInventarioColumnFilterOptions,
@@ -10,6 +10,7 @@ import {
   formatPosibleAmbienteLabel,
 } from "@inventario/types";
 import { ColumnHeaderFilter } from "./inventario-column-header-filter";
+import { OrigenBienInlineEditor } from "./origen-bien-inline";
 import {
   INVENTARIO_STICKY_DATA_COL_COUNT,
   INVENTARIO_TABLE_ADMIN_COL_COUNT,
@@ -25,7 +26,6 @@ import {
 } from "./inventario-table-cols";
 import {
   EstadoBienBadge,
-  OrigenBienBadge,
   InventarioCategoriaCell,
   InventarioEstadoRegistroFilaHint,
   InventarioCodigoCellContent,
@@ -200,6 +200,10 @@ export interface ActivosInventarioTableProps<T extends Activo> {
   onCommitSerie?: (activo: T, serie: string) => Promise<{ error?: string } | void>;
   /** Por defecto se puede editar todo bien que no esté dado de baja. */
   puedeEditarSerie?: (activo: T) => boolean;
+  /** Guarda el origen del bien desde la celda. Sin esto, la celda sigue en solo lectura. */
+  onCommitOrigen?: (activo: T, origen: OrigenBien | null) => Promise<{ error?: string } | void>;
+  /** Por defecto se puede editar todo bien que no esté dado de baja. */
+  puedeEditarOrigen?: (activo: T) => boolean;
   tableScrollRef?: (node: HTMLDivElement | null) => void;
   embeddedInParentScroll?: boolean;
   wrapClassName?: string;
@@ -491,6 +495,8 @@ function FullTableBody<T extends Activo>({
   procedenciaPorActivo,
   onCommitSerie,
   puedeEditarSerie,
+  onCommitOrigen,
+  puedeEditarOrigen,
   stickyOffsets,
   stickyWidths,
   fechaCorte,
@@ -512,6 +518,7 @@ function FullTableBody<T extends Activo>({
   const anioOn = Boolean(f?.anioAdquisicion);
   const cuentaOn = Boolean(f?.cuentaContable.trim());
   const estadoOn = Boolean(f?.estadoBien);
+  const origenOn = Boolean(f?.origen);
   const compOn = Boolean(f?.comprobante.trim());
   const ubiOn = Boolean(f?.ubicacion.trim());
   const corte = fechaCorte ?? new Date();
@@ -652,8 +659,22 @@ function FullTableBody<T extends Activo>({
             <InventarioTextCell className="text-right tabular-nums font-semibold text-primary">
               {valorNeto != null ? `S/ ${formatMonedaPE(valorNeto)}` : ""}
             </InventarioTextCell>
-            <td className={`${tdBase} text-center`}>
-              <OrigenBienBadge origen={activo.origen} />
+            <td className={`${tdBase} text-center ${filteredColClass(origenOn)}`}>
+              <div className="flex justify-center">
+                <OrigenBienInlineEditor
+                  origen={activo.origen}
+                  nombre={activo.nombre}
+                  editable={
+                    Boolean(onCommitOrigen) &&
+                    (puedeEditarOrigen?.(activo) ?? activo.estado_registro !== "DADO_DE_BAJA")
+                  }
+                  onCommit={
+                    onCommitOrigen
+                      ? (origen) => onCommitOrigen(activo, origen)
+                      : undefined
+                  }
+                />
+              </div>
             </td>
             <ObservacionCell observacion={activo.observacion} lineClamp2 />
             {renderComprobante(activo, { columnFiltered: compOn })}
@@ -952,9 +973,24 @@ export function ActivosInventarioTable<T extends Activo>(props: ActivosInventari
               <Th className={inventarioThAccent} multiline title="Valor neto">
                 Valor neto
               </Th>
-              <Th multiline className={`${inventarioThStd} normal-case`} title="CDSP o Asociación">
-                Origen
-              </Th>
+              {showColumnFilters && columnFilters ? (
+                <ColumnHeaderFilter
+                  label="Origen"
+                  ariaLabel="Filtrar por origen del bien"
+                  value={columnFilters.origen}
+                  options={columnFilterOptions.origenes}
+                  emptyLabel="Todos"
+                  title="CDSP o Asociación"
+                  className="normal-case"
+                  onChange={(value) =>
+                    patchFilters({ origen: value as InventarioColumnFilters["origen"] })
+                  }
+                />
+              ) : (
+                <Th multiline className={`${inventarioThStd} normal-case`} title="CDSP o Asociación">
+                  Origen
+                </Th>
+              )}
               <Th multiline className={`${inventarioThStd} normal-case`}>
                 Observación
               </Th>

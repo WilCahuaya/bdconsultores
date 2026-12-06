@@ -46,6 +46,7 @@ import {
   deleteActivosPreregistrados,
   eliminarMenaje,
   updateActivo,
+  updateActivoOrigen,
   updateActivoSerie,
 } from "@/lib/actions/activos";
 import { createCatalogoMenaje, getCatalogoByCodigo } from "@/lib/actions/catalogo";
@@ -191,6 +192,28 @@ export function ActivosAmbientePanel({
       activo.estado_registro !== "DADO_DE_BAJA" &&
       (!isAdmin || activo.estado_registro === "PREREGISTRADO"),
     [isAdmin],
+  );
+
+  const guardarOrigen = useCallback(
+    async (activo: Activo, origen: Activo["origen"]) => {
+      const value = origen === "CDSP" || origen === "ASOCIACION" ? origen : null;
+      const result = await updateActivoOrigen(activo.id, value);
+      if (result.error) {
+        pushToast(result.error);
+        return result;
+      }
+      setActivosList((prev) =>
+        prev.map((item) => (item.id === activo.id ? { ...item, origen: value } : item)),
+      );
+    },
+    [pushToast],
+  );
+
+  const puedeEditarOrigen = useCallback(
+    (activo: Activo) =>
+      activo.estado_registro !== "DADO_DE_BAJA" &&
+      !(adminSoloPreregistro && activo.estado_registro !== "PREREGISTRADO"),
+    [adminSoloPreregistro],
   );
 
   useEffect(() => {
@@ -882,6 +905,8 @@ export function ActivosAmbientePanel({
           onSeleccionChange={handleSeleccion}
           onCommitSerie={guardarSerie}
           puedeEditarSerie={puedeEditarSerie}
+          onCommitOrigen={guardarOrigen}
+          puedeEditarOrigen={puedeEditarOrigen}
         />
       </>
       ) : null}

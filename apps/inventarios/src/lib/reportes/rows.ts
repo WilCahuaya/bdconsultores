@@ -10,6 +10,7 @@ import {
   formatCorrelativoDisplay,
   formatCuentaContableDisplay,
   formatFechaISOToDDMMYYYY,
+  categoriaBienResumenLabel,
   formatMonedaPE,
   resolveFechaInicioDepreciacion,
   valorActivoEfectivo,
@@ -68,14 +69,17 @@ export function esReporteInventarioValorizado(reporteId: ReporteId): boolean {
 
 export interface ValorizacionTotalesFila {
   cells: string[];
-  /** Combina las primeras columnas del pie con la etiqueta TOTAL. */
+  /** Combina las primeras columnas del pie con la etiqueta. */
   totalLabelSpan?: number;
+  /** Subtotal de una clase de bien, o el total de ambas. */
+  nivel: "subtotal" | "total";
 }
 
 export function buildValorizacionTotalesFila(
   headerDefs: readonly ReporteTableHeaderDef[],
   totales: ValorizacionTotales,
   reporteId: ReporteId,
+  etiqueta = "TOTAL",
 ): ValorizacionTotalesFila {
   const row = headerDefs.map(() => "");
   const numIdx = headerDefs.findIndex((h) => h.key === KEY_NUM);
@@ -84,12 +88,11 @@ export function buildValorizacionTotalesFila(
   const depIdx = headerDefs.findIndex((h) => h.key === KEY_DEP);
   const netoIdx = headerDefs.findIndex((h) => h.key === KEY_NETO);
   const esTablaValorizadoAmbiente = esReporteValorizadoTablaAmbiente(reporteId);
+  const etiquetaFila = etiqueta.trim() || "TOTAL";
 
-  if (esTablaValorizadoAmbiente) {
-    if (numIdx >= 0) row[numIdx] = "TOTAL";
-  } else {
-    if (numIdx >= 0) row[numIdx] = "TOTAL";
-    if (cantIdx >= 0) row[cantIdx] = String(totales.cantidad);
+  if (numIdx >= 0) row[numIdx] = etiquetaFila;
+  if (!esTablaValorizadoAmbiente && cantIdx >= 0) {
+    row[cantIdx] = String(totales.cantidad);
   }
 
   if (precioIdx >= 0 && !esTablaValorizadoAmbiente) {
@@ -102,10 +105,43 @@ export function buildValorizacionTotalesFila(
     row[netoIdx] = `S/ ${formatMonedaPE(totales.valorNeto)}`;
   }
 
+  const primerImporte = [precioIdx, depIdx, netoIdx]
+    .filter((idx) => idx > 0 && row[idx]?.trim())
+    .reduce((min, idx) => Math.min(min, idx), Number.POSITIVE_INFINITY);
+
   return {
     cells: row,
-    totalLabelSpan: esTablaValorizadoAmbiente ? 2 : undefined,
+    totalLabelSpan:
+      esTablaValorizadoAmbiente && Number.isFinite(primerImporte) ? primerImporte : undefined,
+    nivel: etiquetaFila === "TOTAL" ? "total" : "subtotal",
   };
+}
+
+/** Pie del valorizado: total de activos, total de cuenta de orden y total general. */
+export function buildValorizacionSubtotalesFilas(
+  headerDefs: readonly ReporteTableHeaderDef[],
+  porClase: {
+    activos: ValorizacionTotales;
+    cuentaOrden: ValorizacionTotales;
+    total: ValorizacionTotales;
+  },
+  reporteId: ReporteId,
+): ValorizacionTotalesFila[] {
+  return [
+    buildValorizacionTotalesFila(
+      headerDefs,
+      porClase.activos,
+      reporteId,
+      `Total ${categoriaBienResumenLabel("ACTIVO")}`,
+    ),
+    buildValorizacionTotalesFila(
+      headerDefs,
+      porClase.cuentaOrden,
+      reporteId,
+      `Total ${categoriaBienResumenLabel("CUENTA_ORDEN")}`,
+    ),
+    buildValorizacionTotalesFila(headerDefs, porClase.total, reporteId, "TOTAL"),
+  ];
 }
 
 export type PdfFootCell = string | { content: string; colSpan?: number };
@@ -168,9 +204,9 @@ function filaMenaje(activo: ActivoReporte, index: number, reporteId: ReporteId):
 
 const HEADERS_SIN_VALORES_BASE = [
   "N°",
+  "Cat.",
   "Cant.",
   "Und.",
-  "Cat.",
   "Código",
   "Corr.",
   "Nombre del bien",
@@ -193,9 +229,9 @@ const HEADERS_SIN_VALORES_COLA = ["Fecha adq.", "Estado", "Observación"] as con
 
 const HEADERS_VALORIZADOS_BASE = [
   "N°",
+  "Cat.",
   "Cant.",
   "Und.",
-  "Cat.",
   "Código",
   "Corr.",
   "Nombre del bien",
@@ -218,9 +254,9 @@ const HEADERS_VALORIZADOS_COLA = [
 
 const HEADERS_AMBIENTE_VALORIZADO: ReporteTableHeaderDef[] = [
   { key: KEY_NUM, line1: "N°" },
+  { key: "cat", line1: "Cat." },
   { key: KEY_CANT, line1: "Cant." },
   { key: "und", line1: "Und." },
-  { key: "cat", line1: "Cat." },
   { key: "codigo", line1: "Código" },
   { key: "nombre", line1: "Nombre del", line2: "bien" },
   { key: "descripcion", line1: "Descripción" },
@@ -365,9 +401,9 @@ function filaComunActivo(
   const { codigoCompleto = false, incluirCorr = true } = opciones;
   const base = [
     String(index + 1),
+    categoriaBienCorto(activo.categoria),
     String(activo.categoria === "MENAJE" ? (activo.cantidad ?? 1) : 1),
     "Und.",
-    categoriaBienCorto(activo.categoria),
   ];
   if (codigoCompleto) {
     base.push(formatActivoCodigoDisplay(activo));
@@ -401,9 +437,9 @@ function headerDefFromStrings(
 
 const KEYS_VALORIZADOS_ENTIDAD = [
   KEY_NUM,
+  "cat",
   KEY_CANT,
   "und",
-  "cat",
   "codigo",
   "corr",
   "nombre",
@@ -478,7 +514,7 @@ export function buildPdfTableHead(
 
 /** Pesos relativos por columna (inventario valorizado por ambiente). */
 const AMBIENTE_VALORIZADO_COL_WEIGHTS = [
-  4, 4, 4, 5, 10, 14, 18, 7, 10, 6, 10, 9, 9, 9, 9, 9,
+  4, 5, 4, 4, 10, 14, 18, 7, 10, 6, 10, 9, 9, 9, 9, 9,
 ] as const;
 
 /** Pesos relativos (ficha de levantamiento patrimonial). Código justo al texto; nombre y descripción iguales. */
@@ -550,7 +586,7 @@ const FALTANTES_COL_WEIGHTS = [5, 14, 8, 28, 12, 28] as const;
 
 /** Pesos relativos (inventario general por entidad sin valores). */
 const ENTIDAD_SIN_VALOR_COL_WEIGHTS = [
-  4, 4, 4, 5, 8, 6, 13, 17, 7, 6, 9, 12,
+  4, 5, 4, 4, 8, 6, 13, 17, 7, 6, 9, 12,
 ] as const;
 
 /** Pesos relativos (inventario valorizado general por entidad: tabla ambiente + ubicación). */

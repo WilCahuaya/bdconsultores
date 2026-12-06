@@ -1804,6 +1804,7 @@ export type InventarioColumnFilters = {
   anioAdquisicion: string;
   cuentaContable: string;
   estadoBien: "" | EstadoBien;
+  origen: "" | OrigenBien;
   comprobante: string;
   ubicacion: string;
 };
@@ -1815,6 +1816,7 @@ export function emptyInventarioColumnFilters(): InventarioColumnFilters {
     anioAdquisicion: "",
     cuentaContable: "",
     estadoBien: "",
+    origen: "",
     comprobante: "",
     ubicacion: "",
   };
@@ -1827,6 +1829,7 @@ export function hasActiveInventarioColumnFilters(filters: InventarioColumnFilter
       filters.anioAdquisicion ||
       filters.cuentaContable.trim() ||
       filters.estadoBien ||
+      filters.origen ||
       filters.comprobante.trim() ||
       filters.ubicacion.trim(),
   );
@@ -1840,6 +1843,7 @@ export type InventarioColumnFilterOptions = {
   anios: InventarioColumnFilterOption[];
   cuentas: InventarioColumnFilterOption[];
   estados: InventarioColumnFilterOption[];
+  origenes: InventarioColumnFilterOption[];
   comprobantes: InventarioColumnFilterOption[];
   ubicaciones: InventarioColumnFilterOption[];
 };
@@ -1851,6 +1855,7 @@ export function emptyInventarioColumnFilterOptions(): InventarioColumnFilterOpti
     anios: [],
     cuentas: [],
     estados: [],
+    origenes: [],
     comprobantes: [],
     ubicaciones: [],
   };
@@ -1861,6 +1866,7 @@ export type ActivoInventarioFiltro = {
   categoria?: CategoriaBien | null;
   fecha_adquisicion?: string | null;
   estado_bien?: EstadoBien | null;
+  origen?: OrigenBien | null;
   codigo_barras?: string | null;
   codigo_catalogo?: string | null;
   marca?: string | null;
@@ -1913,6 +1919,7 @@ export function opcionesFiltroColumnaDesdeActivos(
   const anios = new Set<string>();
   const cuentas = new Set<string>();
   const estados = new Set<EstadoBien>();
+  const origenes = new Set<OrigenBien>();
   const comprobantes = new Set<string>();
   const ubicaciones = new Set<string>();
   const conSede = opts?.ubicacionConSede !== false;
@@ -1936,6 +1943,9 @@ export function opcionesFiltroColumnaDesdeActivos(
     if (a.estado_bien === "BUENO" || a.estado_bien === "REGULAR" || a.estado_bien === "MALO") {
       estados.add(a.estado_bien);
     }
+    if (a.origen === "CDSP" || a.origen === "ASOCIACION") {
+      origenes.add(a.origen);
+    }
     const serie = a.comprobante_serie?.trim();
     if (serie) comprobantes.add(serie);
     if (opts?.incluirUbicacion) {
@@ -1945,6 +1955,7 @@ export function opcionesFiltroColumnaDesdeActivos(
 
   const categoriaOrder: CategoriaBien[] = ["ACTIVO", "CUENTA_ORDEN", "MENAJE"];
   const estadoOrder: EstadoBien[] = ["BUENO", "REGULAR", "MALO"];
+  const origenOrder: OrigenBien[] = ["CDSP", "ASOCIACION"];
 
   return {
     categorias: categoriaOrder
@@ -1962,6 +1973,9 @@ export function opcionesFiltroColumnaDesdeActivos(
     estados: estadoOrder
       .filter((e) => estados.has(e))
       .map((value) => ({ value, label: estadoBienLabel(value) })),
+    origenes: origenOrder
+      .filter((o) => origenes.has(o))
+      .map((value) => ({ value, label: origenBienLabel(value) })),
     comprobantes: sortedUniqueOptions(comprobantes),
     ubicaciones: sortedUniqueOptions(ubicaciones),
   };
@@ -2006,6 +2020,7 @@ export function pasoFiltrosColumnaInventario(
     if (inventarioFiltroCuentaTexto(activo) !== filters.cuentaContable.trim()) return false;
   }
   if (filters.estadoBien && activo.estado_bien !== filters.estadoBien) return false;
+  if (filters.origen && activo.origen !== filters.origen) return false;
   if (filters.comprobante.trim()) {
     if ((activo.comprobante_serie?.trim() || "") !== filters.comprobante.trim()) return false;
   }

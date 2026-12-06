@@ -23,7 +23,7 @@ import {
   PreregistroGestionToolbar,
   type PreregistroGestionToolbarState,
 } from "@inventario/ui";
-import { deleteActivosPreregistrados } from "@/lib/actions/activos";
+import { deleteActivosPreregistrados, updateActivoOrigen } from "@/lib/actions/activos";
 import { getPendientesRevisionVisitaEntidad } from "@/lib/actions/visitas-campo";
 import {
   ORDEN_INVENTARIO_OPCIONES,
@@ -156,6 +156,28 @@ export function InventarioGlobalPanel({
     const idSet = new Set(ids);
     setActivosList((prev) => prev.filter((a) => !idSet.has(a.id)));
   }, []);
+
+  const guardarOrigen = useCallback(
+    async (activo: InventarioItem, origen: InventarioItem["origen"]) => {
+      const value = origen === "CDSP" || origen === "ASOCIACION" ? origen : null;
+      const result = await updateActivoOrigen(activo.id, value);
+      if (result.error) {
+        pushToast(result.error);
+        return result;
+      }
+      setActivosList((prev) =>
+        prev.map((item) => (item.id === activo.id ? { ...item, origen: value } : item)),
+      );
+    },
+    [pushToast],
+  );
+
+  const puedeEditarOrigen = useCallback(
+    (activo: InventarioItem) =>
+      activo.estado_registro !== "DADO_DE_BAJA" &&
+      !(adminSoloPreregistro && activo.estado_registro !== "PREREGISTRADO"),
+    [adminSoloPreregistro],
+  );
 
   const eliminarPreregistradosActivos = useCallback(
     async (list: InventarioItem[]) => {
@@ -597,6 +619,8 @@ export function InventarioGlobalPanel({
           columnFilterOptions={columnFilterOptions}
           fechaCorte={fechaCorte}
           editarLabel={isAdmin ? undefined : "Editar activo"}
+          onCommitOrigen={guardarOrigen}
+          puedeEditarOrigen={puedeEditarOrigen}
         />
       </div>
     </>

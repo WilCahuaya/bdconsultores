@@ -585,6 +585,15 @@ async function processMasterOp(
     return;
   }
 
+  if (op === "activos:patchOrigen") {
+    const activoId = String(payload.activoId);
+    const origen =
+      payload.origen === "CDSP" || payload.origen === "ASOCIACION" ? payload.origen : null;
+    const { error } = await supabase.from("activos").update({ origen }).eq("id", activoId);
+    if (error) throw new Error(error.message);
+    return;
+  }
+
   if (op === "activos:updateSeleccion") {
     const ids = payload.ids as string[];
     const patch = payload.patch as Record<string, unknown>;
