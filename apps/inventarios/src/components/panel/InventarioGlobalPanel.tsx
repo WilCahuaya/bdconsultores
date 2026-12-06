@@ -31,7 +31,10 @@ import {
   type OrdenInventario,
 } from "@/lib/inventario-orden";
 import { ActivoForm } from "./ActivoForm";
-import { ActivosInventarioExcelView } from "./ActivosInventarioExcelView";
+import {
+  ActivosInventarioExcelView,
+  type CopiarToolbarState,
+} from "./ActivosInventarioExcelView";
 import { useEjemplaresResumen } from "@/hooks/useEjemplaresResumen";
 import {
   PanelCountLabel,
@@ -133,6 +136,10 @@ export function InventarioGlobalPanel({
   const [orden, setOrden] = useState<OrdenInventario>("codigo");
   const [editActivo, setEditActivo] = useState<InventarioItem | null>(null);
   const [editSeleccionIds, setEditSeleccionIds] = useState<string[] | null>(null);
+  const [copiarToolbar, setCopiarToolbar] = useState<CopiarToolbarState | null>(null);
+  const handleCopiarState = useCallback((state: CopiarToolbarState | null) => {
+    setCopiarToolbar(state);
+  }, []);
   const cerrarEdicion = useCallback(() => {
     setEditActivo(null);
     setEditSeleccionIds(null);
@@ -592,6 +599,44 @@ export function InventarioGlobalPanel({
                   )}
                 </div>
               </div>
+              {copiarToolbar ? (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {copiarToolbar.onMarcarSi ? (
+                    <button
+                      type="button"
+                      onClick={copiarToolbar.onMarcarSi}
+                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    >
+                      Marcar Sí ({copiarToolbar.count})
+                    </button>
+                  ) : null}
+                  {copiarToolbar.onEditar ? (
+                    <button
+                      type="button"
+                      onClick={copiarToolbar.onEditar}
+                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    >
+                      Editar ({copiarToolbar.count})
+                    </button>
+                  ) : null}
+                  {copiarToolbar.onMover ? (
+                    <button
+                      type="button"
+                      onClick={copiarToolbar.onMover}
+                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    >
+                      Mover ({copiarToolbar.count})
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={copiarToolbar.onOpen}
+                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
+                  >
+                    Copiar ({copiarToolbar.count})
+                  </button>
+                </div>
+              ) : null}
             </div>
           )}
           activos={filtrados}
@@ -618,6 +663,7 @@ export function InventarioGlobalPanel({
           onColumnFiltersChange={setColumnFilters}
           columnFilterOptions={columnFilterOptions}
           fechaCorte={fechaCorte}
+          onCopiarStateChange={handleCopiarState}
           editarLabel={isAdmin ? undefined : "Editar activo"}
           onCommitOrigen={guardarOrigen}
           puedeEditarOrigen={puedeEditarOrigen}
