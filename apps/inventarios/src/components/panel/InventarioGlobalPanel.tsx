@@ -479,8 +479,8 @@ export function InventarioGlobalPanel({
           bodyScrollRef={panelScrollRef}
           toolbar={(viewToggle) => (
             <div className={panelInventarioToolbarClass}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="panel-toolbar-title min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-nowrap">
+                <div className="panel-toolbar-title min-w-0 lg:flex-1">
                   <h1 className="panel-toolbar-heading text-foreground">
                     {embeddedInEntityPage ? "Inventario de la entidad" : "Inventario global"}
                   </h1>
@@ -490,10 +490,48 @@ export function InventarioGlobalPanel({
                       : "Consulta y gestión de activos en todas las entidades"}
                   </p>
                 </div>
-                <div className={panelToolbarActionsClass}>
+                <div className={`${panelToolbarActionsClass} shrink-0`}>
                   {preregistroHeaderToolbar && (
                     <PreregistroGestionToolbar {...preregistroHeaderToolbar} />
                   )}
+                  {copiarToolbar ? (
+                    <>
+                      {copiarToolbar.onMarcarSi ? (
+                        <button
+                          type="button"
+                          onClick={copiarToolbar.onMarcarSi}
+                          className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          Marcar Sí ({copiarToolbar.count})
+                        </button>
+                      ) : null}
+                      {copiarToolbar.onEditar ? (
+                        <button
+                          type="button"
+                          onClick={copiarToolbar.onEditar}
+                          className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          Editar ({copiarToolbar.count})
+                        </button>
+                      ) : null}
+                      {copiarToolbar.onMover ? (
+                        <button
+                          type="button"
+                          onClick={copiarToolbar.onMover}
+                          className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          Mover ({copiarToolbar.count})
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={copiarToolbar.onOpen}
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
+                      >
+                        Copiar ({copiarToolbar.count})
+                      </button>
+                    </>
+                  ) : null}
                   <PanelCountLabel
                     count={filtrados.length}
                     singular="activo"
@@ -599,44 +637,6 @@ export function InventarioGlobalPanel({
                   )}
                 </div>
               </div>
-              {copiarToolbar ? (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {copiarToolbar.onMarcarSi ? (
-                    <button
-                      type="button"
-                      onClick={copiarToolbar.onMarcarSi}
-                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                    >
-                      Marcar Sí ({copiarToolbar.count})
-                    </button>
-                  ) : null}
-                  {copiarToolbar.onEditar ? (
-                    <button
-                      type="button"
-                      onClick={copiarToolbar.onEditar}
-                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                    >
-                      Editar ({copiarToolbar.count})
-                    </button>
-                  ) : null}
-                  {copiarToolbar.onMover ? (
-                    <button
-                      type="button"
-                      onClick={copiarToolbar.onMover}
-                      className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                    >
-                      Mover ({copiarToolbar.count})
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={copiarToolbar.onOpen}
-                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:opacity-90"
-                  >
-                    Copiar ({copiarToolbar.count})
-                  </button>
-                </div>
-              ) : null}
             </div>
           )}
           activos={filtrados}
