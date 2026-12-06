@@ -492,24 +492,40 @@ export function ReportesPanelContent({
                 </tr>
               </thead>
               <tbody>
-                {previewRows.map((row, rowIndex) => (
-                  <tr key={rowIndex} className="border-b border-border/40 last:border-b-0">
-                    {row.map((cell, cellIndex) => {
-                      const align = previewColumnas?.[cellIndex]?.align ?? "left";
-                      return (
-                        <td
-                          key={cellIndex}
-                          title={cell}
-                          className={`px-1.5 py-1.5 align-top uppercase [overflow-wrap:anywhere] ${
-                            align === "center" ? "text-center" : "text-left"
-                          }`}
-                        >
-                          {cell}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                {previewRows.map((row, rowIndex) => {
+                  const primerValor = row.findIndex((cell, index) => index > 0 && cell.trim());
+                  const esSubtotal =
+                    (row[0] ?? "").trim().startsWith("Total ") && primerValor > 1;
+                  return (
+                    <tr
+                      key={rowIndex}
+                      className={`border-b border-border/40 last:border-b-0 ${
+                        esSubtotal ? "bg-muted/70 font-semibold" : ""
+                      }`}
+                    >
+                      {row.map((cell, cellIndex) => {
+                        if (esSubtotal && cellIndex > 0 && cellIndex < primerValor) return null;
+                        const align = previewColumnas?.[cellIndex]?.align ?? "left";
+                        return (
+                          <td
+                            key={cellIndex}
+                            colSpan={esSubtotal && cellIndex === 0 ? primerValor : undefined}
+                            title={cell}
+                            className={`px-1.5 py-1.5 align-top uppercase [overflow-wrap:anywhere] ${
+                              esSubtotal && cellIndex === 0
+                                ? "text-left"
+                                : align === "center"
+                                  ? "text-center"
+                                  : "text-left"
+                            }`}
+                          >
+                            {cell}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

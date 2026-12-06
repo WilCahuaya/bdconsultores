@@ -12,6 +12,7 @@ import {
   formatFechaISOToDDMMYYYY,
   categoriaBienResumenLabel,
   formatMonedaPE,
+  tipoBienDesdeActivo,
   resolveFechaInicioDepreciacion,
   valorActivoEfectivo,
 } from "@inventario/types";
@@ -27,6 +28,7 @@ import {
   type ValorizacionTotales,
 } from "./types";
 import { compararActivosPorCodigo } from "@/lib/inventario-orden";
+import { buildValorizacionTotalesPorClase } from "./summary";
 
 function esPlantilla(reporteId: ReporteId, ...plantillas: ReportePlantilla[]): boolean {
   return plantillas.includes(plantillaReporte(reporteId));
@@ -117,13 +119,12 @@ export function buildValorizacionTotalesFila(
   };
 }
 
-/** Pie del valorizado: total de activos, total de cuenta de orden y total general. */
+/** Subtotales de sección, en orden: activos y después cuenta de orden. */
 export function buildValorizacionSubtotalesFilas(
   headerDefs: readonly ReporteTableHeaderDef[],
   porClase: {
     activos: ValorizacionTotales;
     cuentaOrden: ValorizacionTotales;
-    total: ValorizacionTotales;
   },
   reporteId: ReporteId,
 ): ValorizacionTotalesFila[] {
@@ -140,8 +141,11 @@ export function buildValorizacionSubtotalesFilas(
       reporteId,
       `Total ${categoriaBienResumenLabel("CUENTA_ORDEN")}`,
     ),
-    buildValorizacionTotalesFila(headerDefs, porClase.total, reporteId, "TOTAL"),
   ];
+}
+
+export function esFilaSubtotalReporte(row: readonly string[]): boolean {
+  return (row[0] ?? "").trim().startsWith("Total ");
 }
 
 export type PdfFootCell = string | { content: string; colSpan?: number };
@@ -157,6 +161,16 @@ export function buildValorizacionTotalesFilaPdf(
     out.push(fila.cells[i]!);
   }
   return out;
+}
+
+export function filaReporteParaPdf(row: string[]): PdfFootCell[] {
+  if (!esFilaSubtotalReporte(row)) return row;
+  const primerValor = row.findIndex((cell, index) => index > 0 && cell.trim());
+  return buildValorizacionTotalesFilaPdf({
+    cells: row,
+    totalLabelSpan: primerValor > 1 ? primerValor : undefined,
+    nivel: "subtotal",
+  });
 }
 
 const HEADERS_LEVANTAMIENTO: ReporteTableHeaderDef[] = [
@@ -690,6 +704,81 @@ function filasReporteMayusculas(filas: string[][]): string[][] {
   return filas.map((fila) => fila.map((celda) => (celda ? celda.toLocaleUpperCase("es") : celda)));
 }
 
+function filaValorizado(
+  activo: ActivoReporte,
+  index: number,
+  reporteId: ReporteId,
+  fechaCorte: Date,
+): string[] {
+  const descripcion = descripcionColumnaReporte(activo);
+  const tablaValorizadoAmbiente = esReporteValorizadoTablaAmbiente(reporteId);
+  const comun = [
+    ...filaComunActivo(activo, index, {
+      codigoCompleto: tablaValorizadoAmbiente,
+      incluirCorr: !tablaValorizadoAmbiente,
+    }),
+    descripcion || "—",
+  ];
+  const cola = [
+    formatFechaISOToDDMMYYYY(activo.fecha_adquisicion) || "—",
+    cuentaContableExport(activo),
+    estadoBienLabel(activo.estado_bien),
+  ];
+  if (tablaValorizadoAmbiente) {
+    const fila = [...comun, ...cola, ...valoresAmbienteValorizadoFila(activo, fechaCorte)];
+    if (esPlantilla(reporteId, "valorizado_entidad")) {
+      fila.push(ubicacionReporteLabel(activo, reporteId));
+    }
+    return fila;
+  }
+  const fila = [
+    ...comun,
+    ...cola,
+    ...valoresMonetariosFila(activo, fechaCorte),
+    activo.observacion?.trim() || "—",
+    comprobanteExport(activo),
+  ];
+  if (!omitUbicacionEnTabla(reporteId)) fila.push(ubicacionReporteLabel(activo, reporteId));
+  return fila;
+}
+
+/** Activos, su subtotal, cuenta de orden y su subtotal. */
+function buildFilasValorizadoPorClase(
+  ordenados: ActivoReporte[],
+  reporteId: ReporteId,
+  fechaCorte: Date,
+): string[][] {
+  const headerDefs = reporteTableHeaderDefs(reporteId, true);
+  const porClase = buildValorizacionTotalesPorClase(ordenados, fechaCorte);
+  const [subtotalActivos, subtotalCuentaOrden] = buildValorizacionSubtotalesFilas(
+    headerDefs,
+    porClase,
+    reporteId,
+  );
+  const grupos = [
+    {
+      items: ordenados.filter((activo) => tipoBienDesdeActivo(activo) === "ACTIVO"),
+      subtotal: subtotalActivos!.cells,
+    },
+    {
+      items: ordenados.filter((activo) => tipoBienDesdeActivo(activo) === "CUENTA_ORDEN"),
+      subtotal: subtotalCuentaOrden!.cells,
+    },
+  ];
+
+  const filas: string[][] = [];
+  let numero = 0;
+  for (const grupo of grupos) {
+    filas.push(
+      ...filasReporteMayusculas(
+        grupo.items.map((activo) => filaValorizado(activo, numero++, reporteId, fechaCorte)),
+      ),
+    );
+    filas.push(grupo.subtotal);
+  }
+  return filas;
+}
+
 export function buildReporteRows(
   activos: ActivoReporte[],
   reporteId: ReporteId,
@@ -697,6 +786,10 @@ export function buildReporteRows(
   fechaCorte: Date,
 ): string[][] {
   const ordenados = ordenarActivosParaReporte(activos, reporteId);
+
+  if (valorizado && esReporteInventarioValorizado(reporteId) && ordenados.length > 0) {
+    return buildFilasValorizadoPorClase(ordenados, reporteId, fechaCorte);
+  }
 
   if (esPlantilla(reporteId, "ficha_menaje", "inventario_menaje")) {
     return filasReporteMayusculas(ordenados.map((activo, index) => filaMenaje(activo, index, reporteId)));

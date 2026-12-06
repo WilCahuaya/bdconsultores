@@ -37,7 +37,8 @@ import {
 } from "./excel-styles";
 import {
   buildReporteRows,
-  buildValorizacionSubtotalesFilas,
+  buildValorizacionTotalesFila,
+  esFilaSubtotalReporte,
   esReporteDisenoExtendido,
   esReporteInventarioValorizado,
   headerDefLabel,
@@ -391,6 +392,23 @@ function writeTableSection(
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!;
+    if (esFilaSubtotalReporte(row)) {
+      const span = row.findIndex((cell, index) => index > 0 && cell.trim());
+      if (span > 1) {
+        setCell(ws, r, 0, row[0] || "Total", {
+          ...STYLE_TABLE_SUBTOTAL,
+          alignment: { horizontal: "left", vertical: "center", wrapText: true },
+        });
+        mergeHorizontal(merges, r, 0, span - 1);
+        for (let c = span; c < row.length; c++) {
+          setCell(ws, r, c, row[c]!, STYLE_TABLE_SUBTOTAL);
+        }
+      } else {
+        row.forEach((value, c) => setCell(ws, r, c, value, STYLE_TABLE_SUBTOTAL));
+      }
+      r++;
+      continue;
+    }
     const bodyStyle = fichaTable && i % 2 === 1
       ? {
           ...STYLE_BODY,
@@ -487,7 +505,7 @@ export async function exportReporteExcel(
       : null;
   const totales = porClase?.total ?? null;
   const footFilas = porClase
-    ? buildValorizacionSubtotalesFilas(headerDefs, porClase, ctx.reporteId)
+    ? [buildValorizacionTotalesFila(headerDefs, porClase.total, ctx.reporteId)]
     : [];
 
   const ws: WorkSheet = {};

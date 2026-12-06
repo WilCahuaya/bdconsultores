@@ -22,8 +22,9 @@ import {
 import {
   buildPdfTableHead,
   buildReporteRows,
-  buildValorizacionSubtotalesFilas,
+  buildValorizacionTotalesFila,
   buildValorizacionTotalesFilaPdf,
+  filaReporteParaPdf,
   esReporteValorizadoTablaAmbiente,
   esReporteDisenoExtendido,
   esReporteInventarioValorizado,
@@ -57,6 +58,18 @@ function slugFilename(text: string): string {
 }
 
 type JsPDFDoc = import("jspdf").jsPDF;
+
+function esFilaSubtotalPdf(raw: unknown): boolean {
+  if (!Array.isArray(raw) || raw.length === 0) return false;
+  const first = raw[0];
+  const text =
+    typeof first === "string"
+      ? first
+      : first && typeof first === "object" && "content" in first
+        ? String((first as { content: unknown }).content ?? "")
+        : "";
+  return text.trim().startsWith("Total ");
+}
 
 /** Totales: tono claro distinto al encabezado, texto oscuro para buena legibilidad. */
 const TOTAL_ROW_STYLES = {
@@ -164,7 +177,7 @@ export async function exportReportePdf(
       : null;
   const totales = porClase?.total ?? null;
   const footFilas = porClase
-    ? buildValorizacionSubtotalesFilas(headerDefs, porClase, ctx.reporteId)
+    ? [buildValorizacionTotalesFila(headerDefs, porClase.total, ctx.reporteId)]
     : [];
 
   const tableMargin = { left: 10, right: 10, top: 10, bottom: 14 };
@@ -173,7 +186,7 @@ export async function exportReportePdf(
 
   autoTable(doc, {
     head: pdfHead,
-    body: rows,
+    body: rows.map(filaReporteParaPdf),
     foot: footFilas.length > 0 ? footFilas.map(buildValorizacionTotalesFilaPdf) : undefined,
     showFoot: footFilas.length > 0 ? "lastPage" : undefined,
     showHead: "everyPage",
@@ -183,6 +196,13 @@ export async function exportReportePdf(
       ? reporteDisenoPdfColumnStyles(tableWidth, ctx.reporteId)
       : undefined,
     didParseCell: (data) => {
+      if (data.section === "body" && esFilaSubtotalPdf(data.row.raw)) {
+        data.cell.styles.fillColor = [241, 245, 249];
+        data.cell.styles.textColor = [15, 23, 42];
+        data.cell.styles.fontStyle = "bold";
+        if (data.column.index === 0) data.cell.styles.halign = "left";
+        return;
+      }
       if (data.section === "foot") {
         const esTotalGeneral = data.row.index === footFilas.length - 1;
         if (!esTotalGeneral) {
