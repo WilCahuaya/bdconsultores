@@ -70,6 +70,11 @@ import {
   Select,
   OrigenBienField,
   Textarea,
+  BulkCampo,
+  BulkCamposBar,
+  filtrarPatchCamposBulk,
+  MENSAJE_BULK_SIN_CAMPOS,
+  type CampoBulkId,
 } from "@inventario/ui";
 import { fechaAdquisicionToneClass } from "@inventario/ui/panel";
 import {
@@ -285,9 +290,17 @@ export function ActivoForm({
   );
   const [observacion, setObservacion] = useState("");
   const [observacionAdmin, setObservacionAdmin] = useState("");
-  /** Edición en grupo: por defecto NO se sobrescribe la observación de cada ejemplar. */
-  const [aplicarObservacionLote, setAplicarObservacionLote] = useState(false);
-  const [aplicarObservacionAdminLote, setAplicarObservacionAdminLote] = useState(false);
+  /** En edición conjunta los campos nacen bloqueados: solo se copian los activos. */
+  const [camposBulk, setCamposBulk] = useState<ReadonlySet<CampoBulkId>>(() => new Set());
+  const toggleCampoBulk = useCallback((id: CampoBulkId, on: boolean) => {
+    setCamposBulk((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const desactivarCamposBulk = useCallback(() => setCamposBulk(new Set()), []);
   const [entidadId, setEntidadId] = useState(fixedEntidadId ?? "");
   const [codigoBarrasPreview, setCodigoBarrasPreview] = useState<string | null>(null);
   const [sedes, setSedes] = useState<Sede[]>([]);
@@ -858,16 +871,36 @@ export function ActivoForm({
     const form = event.currentTarget;
     setMessage(null);
 
+    if (esEdicionMasiva && camposBulk.size === 0) {
+      setMessage(MENSAJE_BULK_SIN_CAMPOS);
+      return;
+    }
+
     if (soloUbicacionEdit && activo) {
       setPending(true);
-      if (esEdicionSeleccion) {
-        const result = await updateActivosSeleccion(seleccionIds, {
-          estado_bien: estadoBien,
-          origen,
-          ...(aplicarObservacionAdminLote
-            ? { observacion_admin: observacionAdmin.trim() || null }
-            : {}),
-        });
+      if (esEdicionMasiva) {
+        if (camposBulk.has("ubicacion") && !esEdicionSeleccion && (!sedeId || !ambienteId)) {
+          setPending(false);
+          setMessage("Seleccione sede y ambiente.");
+          return;
+        }
+        const patch = filtrarPatchCamposBulk(
+          {
+            ...(!esEdicionSeleccion ? { sede_id: sedeId, ambiente_id: ambienteId } : {}),
+            estado_bien: estadoBien,
+            origen,
+            observacion_admin: observacionAdmin.trim() || null,
+          },
+          camposBulk,
+        );
+        if (Object.keys(patch).length === 0) {
+          setPending(false);
+          setMessage(MENSAJE_BULK_SIN_CAMPOS);
+          return;
+        }
+        const result = esEdicionSeleccion
+          ? await updateActivosSeleccion(seleccionIds, patch)
+          : await updateActivosSimilares(activo.id, patch);
         setPending(false);
         if (result.error) {
           setMessage(result.error);
@@ -876,8 +909,12 @@ export function ActivoForm({
         const actualizados =
           "data" in result && result.data
             ? (result.data as { actualizados?: number }).actualizados
-            : seleccionIds.length;
-        setMessage(`${actualizados ?? seleccionIds.length} bienes actualizados.`);
+            : esEdicionSeleccion
+              ? seleccionIds.length
+              : ejemplaresTotal;
+        setMessage(
+          `${actualizados ?? (esEdicionSeleccion ? seleccionIds.length : ejemplaresTotal)} ${esEdicionSeleccion ? "bienes" : "ejemplares"} actualizados.`,
+        );
         const visitaError = await visitaMarca.aplicarTrasGuardar(estadoBien ?? activo.estado_bien);
         if (visitaError) {
           setMessage(visitaError);
@@ -901,17 +938,7 @@ export function ActivoForm({
         }
       }
 
-      const result = esEdicionMasiva
-        ? await updateActivosSimilares(activo.id, {
-            sede_id: sedeId,
-            ambiente_id: ambienteId,
-            estado_bien: estadoBien,
-            origen,
-            ...(aplicarObservacionAdminLote
-              ? { observacion_admin: observacionAdmin.trim() || null }
-              : {}),
-          })
-        : await updateActivo(activo.id, {
+      const result = await updateActivo(activo.id, {
             codigo_catalogo: activo.codigo_catalogo,
             nombre: activo.nombre,
             categoria: activo.categoria,
@@ -953,7 +980,7 @@ export function ActivoForm({
       return;
     }
 
-    if (esMenajeCategoria) {
+    if (esMenajeCategoria && !esEdicionMasiva) {
       const cantidadMenaje = parseCantidadMenaje(cantidad);
       if (cantidadMenaje.error) {
         setMessage(cantidadMenaje.error);
@@ -973,20 +1000,24 @@ export function ActivoForm({
       return;
     }
 
-    const fechaError = validarFechaDDMMYYYY(fechaAdquisicion);
-    if (fechaError) {
-      setFechaAdquisicionError(fechaError);
-      setMessage(fechaError);
-      return;
+    if (!esEdicionMasiva || camposBulk.has("fecha_adquisicion")) {
+      const fechaError = validarFechaDDMMYYYY(fechaAdquisicion);
+      if (fechaError) {
+        setFechaAdquisicionError(fechaError);
+        setMessage(fechaError);
+        return;
+      }
     }
-    const fechaInicioError = validarFechaInicioDepreciacion(
-      fechaInicioDepreciacion,
-      fechaAdquisicion,
-    );
-    if (fechaInicioError) {
-      setFechaInicioDepreciacionError(fechaInicioError);
-      setMessage(fechaInicioError);
-      return;
+    if (!esEdicionMasiva || camposBulk.has("fecha_inicio")) {
+      const fechaInicioError = validarFechaInicioDepreciacion(
+        fechaInicioDepreciacion,
+        fechaAdquisicion,
+      );
+      if (fechaInicioError) {
+        setFechaInicioDepreciacionError(fechaInicioError);
+        setMessage(fechaInicioError);
+        return;
+      }
     }
 
     if (!esEdicionMasiva && !esMenajeCategoria) {
@@ -1010,26 +1041,30 @@ export function ActivoForm({
     setPending(true);
     setMessage(null);
 
-    const fechaError = validarFechaDDMMYYYY(fechaAdquisicion);
-    if (fechaError) {
-      setFechaAdquisicionError(fechaError);
-      setPending(false);
-      setMessage(fechaError);
-      return;
+    if (!esEdicionMasiva || camposBulk.has("fecha_adquisicion")) {
+      const fechaError = validarFechaDDMMYYYY(fechaAdquisicion);
+      if (fechaError) {
+        setFechaAdquisicionError(fechaError);
+        setPending(false);
+        setMessage(fechaError);
+        return;
+      }
     }
-    const fechaInicioError = validarFechaInicioDepreciacion(
-      fechaInicioDepreciacion,
-      fechaAdquisicion,
-    );
-    if (fechaInicioError) {
-      setFechaInicioDepreciacionError(fechaInicioError);
-      setPending(false);
-      setMessage(fechaInicioError);
-      return;
+    if (!esEdicionMasiva || camposBulk.has("fecha_inicio")) {
+      const fechaInicioError = validarFechaInicioDepreciacion(
+        fechaInicioDepreciacion,
+        fechaAdquisicion,
+      );
+      if (fechaInicioError) {
+        setFechaInicioDepreciacionError(fechaInicioError);
+        setPending(false);
+        setMessage(fechaInicioError);
+        return;
+      }
     }
 
     if (
-      mostrarCuentaContable &&
+      (mostrarCuentaContable || (esEdicionMasiva && camposBulk.has("cuenta"))) &&
       (cuentaCodigo.trim() || cuentaNombre.trim())
     ) {
       const cuentaError = validarCuentaContableParaCatalogo(cuentaCodigo, cuentaNombre);
@@ -1133,9 +1168,7 @@ export function ActivoForm({
         incremento_detalle: payload.incremento_detalle ?? null,
         valor_incremento: payload.valor_incremento ?? null,
       };
-      if (aplicarObservacionLote) {
-        bulkPatch.observacion = observacion.trim() || null;
-      }
+      bulkPatch.observacion = observacion.trim() || null;
       if (mostrarPosibleAmbiente) {
         bulkPatch.posible_ambiente_id = posibleAmbienteId || null;
       }
@@ -1148,6 +1181,7 @@ export function ActivoForm({
           bulkPatch.vida_util_meses = null;
         }
         if (
+          camposBulk.has("cuenta") &&
           debePersistirCuentaContableEnActivo({
             esEdicion: true,
             activoTienePropia: activoTieneCuentaContablePropia(activo),
@@ -1162,23 +1196,25 @@ export function ActivoForm({
           bulkPatch.cuenta_contable_nombre = cuentaPayload.cuenta_contable_nombre;
         }
       }
-      if (valorEsMercado) {
-        bulkPatch.comprobante_path = null;
-        bulkPatch.comprobante_serie = null;
-      } else {
-        bulkPatch.comprobante_serie = comprobanteSerie.trim() || null;
-        if (comprobanteFile) {
-          const upload = await uploadActivoFile(
-            entidadEfectiva,
-            activo.id,
-            comprobanteFile,
-            "comprobante",
-            activo.comprobante_path,
-          );
-          if (upload.path) bulkPatch.comprobante_path = upload.path;
+      if (camposBulk.has("comprobante")) {
+        if (valorEsMercado) {
+          bulkPatch.comprobante_path = null;
+          bulkPatch.comprobante_serie = null;
+        } else {
+          bulkPatch.comprobante_serie = comprobanteSerie.trim() || null;
+          if (comprobanteFile) {
+            const upload = await uploadActivoFile(
+              entidadEfectiva,
+              activo.id,
+              comprobanteFile,
+              "comprobante",
+              activo.comprobante_path,
+            );
+            if (upload.path) bulkPatch.comprobante_path = upload.path;
+          }
         }
       }
-      if (fotoFile) {
+      if (camposBulk.has("foto") && fotoFile) {
         const uploadFoto = await uploadActivoFile(
           entidadEfectiva,
           activo.id,
@@ -1187,6 +1223,12 @@ export function ActivoForm({
           activo.foto_path,
         );
         if (uploadFoto.path) bulkPatch.foto_path = uploadFoto.path;
+      }
+      bulkPatch = filtrarPatchCamposBulk(bulkPatch, camposBulk);
+      if (Object.keys(bulkPatch).length === 0) {
+        setPending(false);
+        setMessage(MENSAJE_BULK_SIN_CAMPOS);
+        return;
       }
     }
 
@@ -1361,31 +1403,39 @@ export function ActivoForm({
         <div className="col-span-1 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-foreground lg:col-span-2">
           {esEdicionSeleccion ? (
             <>
-              Los cambios se aplicarán a los{" "}
-              <strong>{seleccionIds.length} bienes seleccionados</strong> con el mismo nombre.
-              Cada uno conserva su código, su serie y su ubicación.
+              Active solo los campos que quiere copiar a los{" "}
+              <strong>{seleccionIds.length} bienes seleccionados</strong>. Cada uno conserva su
+              código, su serie, su ubicación y los campos que deje bloqueados.
             </>
           ) : (
             <>
-              Los cambios se aplicarán a los{" "}
-              <strong>{ejemplaresTotal} ejemplares</strong> de este lote de compra. Cada unidad
-              conserva su código de barras y serie propios.
+              Active solo los campos que quiere copiar a los{" "}
+              <strong>{ejemplaresTotal} ejemplares</strong> de este lote. Cada unidad conserva su
+              código de barras, su serie y los campos que deje bloqueados.
             </>
           )}
+          <div className="mt-3 border-t border-primary/15 pt-3">
+            <BulkCamposBar activos={camposBulk.size} onDesactivarTodos={desactivarCamposBulk} />
+          </div>
         </div>
       )}
       {esEdicionSeleccion && soloUbicacionEdit && (
         <div className="col-span-1 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-foreground lg:col-span-2">
-          El estado y la observación se aplican a los{" "}
+          Active estado, origen u observación. Solo esos datos cambian en los{" "}
           <strong>{seleccionIds.length} bienes seleccionados</strong>. Para cambiar de ambiente
           use Mover.
+          <div className="mt-3 border-t border-primary/15 pt-3">
+            <BulkCamposBar activos={camposBulk.size} onDesactivarTodos={desactivarCamposBulk} />
+          </div>
         </div>
       )}
       {esBulkAdminRegistrado && !esEdicionSeleccion && (
         <div className="col-span-1 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-foreground lg:col-span-2">
-          Se moverán los <strong>{ejemplaresTotal} ejemplares</strong> de este lote a la nueva
-          ubicación. También puede actualizar el estado del bien y agregar una observación del
-          administrador para todo el lote.
+          Active ubicación, estado, origen u observación. Solo esos datos se copian a los{" "}
+          <strong>{ejemplaresTotal} ejemplares</strong> del lote.
+          <div className="mt-3 border-t border-primary/15 pt-3">
+            <BulkCamposBar activos={camposBulk.size} onDesactivarTodos={desactivarCamposBulk} />
+          </div>
         </div>
       )}
 
@@ -1397,9 +1447,9 @@ export function ActivoForm({
           </p>
           <p className="text-xs text-muted-foreground">
             {esEdicionSeleccion
-              ? `Estado y observación de los ${seleccionIds.length} bienes seleccionados. La ubicación no cambia.`
+              ? `Marque el campo que quiere copiar a los ${seleccionIds.length} bienes. La ubicación no cambia.`
               : esEdicionMasiva
-                ? `Seleccione sede y ambiente. Se moverán los ${ejemplaresTotal} ejemplares.`
+                ? `Marque ubicación, estado, origen u observación. Solo eso cambia en los ${ejemplaresTotal} ejemplares.`
                 : "Puede cambiar ubicación, estado del bien y agregar observaciones del administrador."}
           </p>
         </div>
@@ -1423,86 +1473,133 @@ export function ActivoForm({
         <div className="flex min-w-0 flex-col gap-4">
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Categoría</legend>
-            <CategoriaBienSelector
-              value={categoria}
-              onChange={handleCategoriaChange}
-              ayuda={CATEGORIA_BIEN_AYUDA}
-              opciones={CATEGORIAS_FORMULARIO_BIEN.map((key) => ({
-                key,
-                ...CATEGORIA_BIEN_LABELS[key],
-              }))}
-            />
+            <BulkCampo
+              activo={camposBulk.has("categoria")}
+              onToggle={(on) => toggleCampoBulk("categoria", on)}
+              etiqueta="categoría"
+            >
+              <CategoriaBienSelector
+                value={categoria}
+                onChange={handleCategoriaChange}
+                ayuda={CATEGORIA_BIEN_AYUDA}
+                opciones={CATEGORIAS_FORMULARIO_BIEN.map((key) => ({
+                  key,
+                  ...CATEGORIA_BIEN_LABELS[key],
+                }))}
+              />
+            </BulkCampo>
           </fieldset>
 
           {mostrarCuentaContableBulk && (
             <fieldset className={panelFieldsetClass}>
               <legend className={panelLegendClass}>Cuenta contable</legend>
-              <CuentaContableFields
-                codigo={cuentaCodigo}
-                nombre={cuentaNombre}
-                onCodigoChange={setCuentaCodigo}
-                onNombreChange={setCuentaNombre}
-                searchCuentas={searchCuentasContables}
-                onCreateCuenta={upsertCuentaContable}
-                disabled={pending}
-                codigoId="activo_cuenta_codigo_bulk"
-                allowCreateNew
-              />
+              <BulkCampo
+                activo={camposBulk.has("cuenta")}
+                onToggle={(on) => toggleCampoBulk("cuenta", on)}
+                etiqueta="cuenta contable"
+              >
+                <CuentaContableFields
+                  codigo={cuentaCodigo}
+                  nombre={cuentaNombre}
+                  onCodigoChange={setCuentaCodigo}
+                  onNombreChange={setCuentaNombre}
+                  searchCuentas={searchCuentasContables}
+                  onCreateCuenta={upsertCuentaContable}
+                  disabled={pending}
+                  codigoId="activo_cuenta_codigo_bulk"
+                  allowCreateNew
+                />
+              </BulkCampo>
             </fieldset>
           )}
 
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Detalle del bien</legend>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-              <ActivoAtributoAutocomplete
-                id="marca_bulk"
-                label="Marca"
-                campo="marca"
-                value={marca}
-                onChange={setMarca}
-                onSearch={searchAtributo}
-              />
-              <ActivoAtributoAutocomplete
-                id="modelo_bulk"
-                label="Modelo"
-                campo="modelo"
-                value={modelo}
-                onChange={setModelo}
-                onSearch={searchAtributo}
-              />
-              <ActivoAtributoAutocomplete
-                id="color_bulk"
-                label="Color"
-                campo="color"
-                value={color}
-                onChange={setColor}
-                onSearch={searchAtributo}
-              />
+              <BulkCampo
+                activo={camposBulk.has("marca")}
+                onToggle={(on) => toggleCampoBulk("marca", on)}
+                etiqueta="marca"
+              >
+                <ActivoAtributoAutocomplete
+                  id="marca_bulk"
+                  label="Marca"
+                  campo="marca"
+                  value={marca}
+                  onChange={setMarca}
+                  onSearch={searchAtributo}
+                />
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("modelo")}
+                onToggle={(on) => toggleCampoBulk("modelo", on)}
+                etiqueta="modelo"
+              >
+                <ActivoAtributoAutocomplete
+                  id="modelo_bulk"
+                  label="Modelo"
+                  campo="modelo"
+                  value={modelo}
+                  onChange={setModelo}
+                  onSearch={searchAtributo}
+                />
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("color")}
+                onToggle={(on) => toggleCampoBulk("color", on)}
+                etiqueta="color"
+              >
+                <ActivoAtributoAutocomplete
+                  id="color_bulk"
+                  label="Color"
+                  campo="color"
+                  value={color}
+                  onChange={setColor}
+                  onSearch={searchAtributo}
+                />
+              </BulkCampo>
             </div>
             <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <ActivoAtributoAutocomplete
-                id="medidas_bulk"
-                label="Medidas"
-                campo="medidas"
-                value={medidas}
-                onChange={setMedidas}
-                onSearch={searchAtributo}
-                placeholder='Ej. 65", 120 cm, 2.5 m, 20 L'
-              />
-              <ActivoAtributoAutocomplete
-                id="detalle_bulk"
-                label="Características"
-                campo="detalle"
-                value={detalle}
-                onChange={setDetalle}
-                onSearch={searchAtributo}
-                placeholder="Ej. con respaldo, tapizado en cuero…"
-              />
+              <BulkCampo
+                activo={camposBulk.has("medidas")}
+                onToggle={(on) => toggleCampoBulk("medidas", on)}
+                etiqueta="medidas"
+              >
+                <ActivoAtributoAutocomplete
+                  id="medidas_bulk"
+                  label="Medidas"
+                  campo="medidas"
+                  value={medidas}
+                  onChange={setMedidas}
+                  onSearch={searchAtributo}
+                  placeholder='Ej. 65", 120 cm, 2.5 m, 20 L'
+                />
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("caracteristicas")}
+                onToggle={(on) => toggleCampoBulk("caracteristicas", on)}
+                etiqueta="características"
+              >
+                <ActivoAtributoAutocomplete
+                  id="detalle_bulk"
+                  label="Características"
+                  campo="detalle"
+                  value={detalle}
+                  onChange={setDetalle}
+                  onSearch={searchAtributo}
+                  placeholder="Ej. con respaldo, tapizado en cuero…"
+                />
+              </BulkCampo>
             </div>
           </fieldset>
 
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Valoración y documentación</legend>
+            <BulkCampo
+              activo={camposBulk.has("valor")}
+              onToggle={(on) => toggleCampoBulk("valor", on)}
+              etiqueta="valor"
+            >
             <div className="grid gap-4 sm:grid-cols-2">
               <IncrementoMejoraField
                 idPrefix="incremento_bulk"
@@ -1530,7 +1627,13 @@ export function ActivoForm({
                 </label>
               </div>
             </div>
+            </BulkCampo>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <BulkCampo
+                activo={camposBulk.has("fecha_adquisicion")}
+                onToggle={(on) => toggleCampoBulk("fecha_adquisicion", on)}
+                etiqueta="fecha de adquisición"
+              >
               <div className="space-y-2">
                 <Label htmlFor="fecha_adquisicion_bulk">Fecha de adquisición</Label>
                 <FechaDdMmYyyyInput
@@ -1552,6 +1655,12 @@ export function ActivoForm({
                   </p>
                 )}
               </div>
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("fecha_inicio")}
+                onToggle={(on) => toggleCampoBulk("fecha_inicio", on)}
+                etiqueta="fecha de inicio de depreciación"
+              >
               <div className="space-y-2">
                 <Label htmlFor="fecha_inicio_depreciacion_bulk">Fecha de inicio de depreciación</Label>
                 <FechaDdMmYyyyInput
@@ -1570,8 +1679,14 @@ export function ActivoForm({
                   </p>
                 )}
               </div>
+              </BulkCampo>
             </div>
             {!valorEsMercado && (
+              <BulkCampo
+                activo={camposBulk.has("comprobante")}
+                onToggle={(on) => toggleCampoBulk("comprobante", on)}
+                etiqueta="comprobante"
+              >
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="comprobante_serie_bulk">Serie del comprobante</Label>
@@ -1597,7 +1712,7 @@ export function ActivoForm({
                     hint={
                       activo.comprobante_path && !comprobanteFile
                         ? "Ya hay un PDF en el lote"
-                        : "Se aplicará a todas las unidades del lote"
+                        : "Solo se copia si deja este campo activo."
                     }
                     canPreview={Boolean(comprobanteFile || activo.comprobante_path)}
                     previewLabel="Previsualizar comprobante"
@@ -1605,7 +1720,13 @@ export function ActivoForm({
                   />
                 </div>
               </div>
+              </BulkCampo>
             )}
+            <BulkCampo
+              activo={camposBulk.has("foto")}
+              onToggle={(on) => toggleCampoBulk("foto", on)}
+              etiqueta="foto"
+            >
             <div className="mt-4 space-y-2">
               <Label htmlFor="foto_bulk">Foto del activo</Label>
               <FileInput
@@ -1619,15 +1740,21 @@ export function ActivoForm({
                 emptyLabel="Sin foto adjunta"
                 hint={
                   activo.foto_path && !fotoFile
-                    ? "Ya hay una foto en el lote. Puede elegir otra imagen para reemplazarla en todas las unidades."
-                    : "Se aplicará a todas las unidades. Formatos: JPG, PNG, WebP, GIF, BMP, HEIC, AVIF, TIFF."
+                    ? "Ya hay una foto. Si activa este campo y elige otra, reemplaza la de los bienes."
+                    : "Solo se copia si deja este campo activo. Formatos: JPG, PNG, WebP, GIF, BMP, HEIC, AVIF, TIFF."
                 }
                 canPreview={Boolean(fotoFile || activo.foto_path)}
                 previewLabel="Previsualizar foto"
                 onPreview={() => setFotoPreviewOpen(true)}
               />
             </div>
+            </BulkCampo>
             {mostrarDepreciacionBulk && (
+              <BulkCampo
+                activo={camposBulk.has("depreciacion")}
+                onToggle={(on) => toggleCampoBulk("depreciacion", on)}
+                etiqueta="depreciación"
+              >
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="depreciacion_bulk">Depreciación anual</Label>
@@ -1648,6 +1775,7 @@ export function ActivoForm({
                   />
                 </div>
               </div>
+              </BulkCampo>
             )}
           </fieldset>
         </div>
@@ -1655,6 +1783,11 @@ export function ActivoForm({
         <div className="flex min-w-0 flex-col gap-4">
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Estado del bien</legend>
+            <BulkCampo
+              activo={camposBulk.has("estado")}
+              onToggle={(on) => toggleCampoBulk("estado", on)}
+              etiqueta="estado"
+            >
             <div className="space-y-2">
               <Label htmlFor="estado_bien_bulk">Estado</Label>
               <Select
@@ -1671,12 +1804,25 @@ export function ActivoForm({
                 ]}
               />
             </div>
-            <OrigenBienField id="origen_bulk" value={origen} onChange={setOrigen} />
+            </BulkCampo>
+            <div className="mt-3">
+              <BulkCampo
+                activo={camposBulk.has("origen")}
+                onToggle={(on) => toggleCampoBulk("origen", on)}
+                etiqueta="origen"
+              >
+                <OrigenBienField id="origen_bulk" value={origen} onChange={setOrigen} />
+              </BulkCampo>
+            </div>
           </fieldset>
 
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Observaciones</legend>
-            <div className="space-y-2">
+            <BulkCampo
+              activo={camposBulk.has("observacion")}
+              onToggle={(on) => toggleCampoBulk("observacion", on)}
+              etiqueta="observación"
+            >
               <Textarea
                 id="observacion_bulk"
                 className="min-h-[120px]"
@@ -1684,25 +1830,17 @@ export function ActivoForm({
                 onChange={(e) => setObservacion(e.target.value)}
                 placeholder="Notas adicionales, incidencias, condiciones especiales…"
               />
-            </div>
-            <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={aplicarObservacionLote}
-                onChange={(e) => setAplicarObservacionLote(e.target.checked)}
-              />
-              {esEdicionSeleccion ? "Aplicar observación a los bienes seleccionados" : "Aplicar observación a todos los ejemplares"}
-            </label>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {esEdicionSeleccion
-                ? "Si no marca esta opción, no se modificará la observación de cada bien seleccionado."
-                : "Si no marca esta opción, no se modificará la observación de cada unidad del lote."}
-            </p>
+            </BulkCampo>
           </fieldset>
 
           {mostrarPosibleAmbiente && (
             <fieldset className={panelFieldsetClass}>
               <legend className={panelLegendClass}>Posible ambiente</legend>
+              <BulkCampo
+                activo={camposBulk.has("posible_ambiente")}
+                onToggle={(on) => toggleCampoBulk("posible_ambiente", on)}
+                etiqueta="posible ambiente"
+              >
               <p className="mb-3 text-sm text-muted-foreground">
                 Indique dónde podría ubicarse el bien (opcional). Al validar el preregistro se
                 podrá confirmar o elegir otro ambiente.
@@ -1747,6 +1885,7 @@ export function ActivoForm({
                   options={posibleAmbientesOpciones}
                 />
               </div>
+              </BulkCampo>
             </fieldset>
           )}
         </div>
@@ -2361,6 +2500,12 @@ export function ActivoForm({
       {!hideUbicacion && (
       <fieldset className={fieldsetUbicacionAdmin}>
         <legend className={panelLegendClass}>Ubicación</legend>
+        <BulkCampo
+          enabled={esBulkAdminRegistrado}
+          activo={camposBulk.has("ubicacion")}
+          onToggle={(on) => toggleCampoBulk("ubicacion", on)}
+          etiqueta="ubicación"
+        >
         {soloUbicacionEdit && esMenajeCategoria && (
           <div className="mb-3 space-y-2">
             <Label htmlFor="cantidad_menaje_ubicacion">Cantidad en el ambiente</Label>
@@ -2369,7 +2514,7 @@ export function ActivoForm({
               type="number"
               min={1}
               max={MAX_CANTIDAD_MENAJE}
-              required
+              required={!esEdicionMasiva}
               value={cantidad}
               onChange={(e) => setCantidad(e.target.value)}
               className="max-w-xs"
@@ -2399,7 +2544,7 @@ export function ActivoForm({
             <Label htmlFor="ambiente_id">Ambiente</Label>
             <Select
               id="ambiente_id"
-              required={soloUbicacionEdit}
+              required={soloUbicacionEdit && (!esEdicionMasiva || camposBulk.has("ubicacion"))}
               value={ambienteId}
               onChange={setAmbienteId}
               options={opcionesAmbienteBien(ambientes, mostrarSelectorSede)}
@@ -2435,6 +2580,7 @@ export function ActivoForm({
           </div>
         )}
         </div>
+        </BulkCampo>
       </fieldset>
       )}
 
@@ -2442,6 +2588,12 @@ export function ActivoForm({
         <>
           <fieldset className={fieldsetCompact}>
             <legend className={panelLegendClass}>Estado del bien</legend>
+            <BulkCampo
+              enabled={esEdicionMasiva}
+              activo={camposBulk.has("estado")}
+              onToggle={(on) => toggleCampoBulk("estado", on)}
+              etiqueta="estado"
+            >
             <div className="space-y-2">
               <Label htmlFor="estado_bien_admin">Estado</Label>
               <Select
@@ -2458,7 +2610,17 @@ export function ActivoForm({
                 ]}
               />
             </div>
-            <OrigenBienField id="origen_admin" value={origen} onChange={setOrigen} />
+            </BulkCampo>
+            <div className="mt-3">
+              <BulkCampo
+                enabled={esEdicionMasiva}
+                activo={camposBulk.has("origen")}
+                onToggle={(on) => toggleCampoBulk("origen", on)}
+                etiqueta="origen"
+              >
+                <OrigenBienField id="origen_admin" value={origen} onChange={setOrigen} />
+              </BulkCampo>
+            </div>
           </fieldset>
 
           <fieldset className={fieldsetWide}>
@@ -2471,6 +2633,12 @@ export function ActivoForm({
                 </div>
               ) : null}
               <div className={`space-y-2 ${observacionPartes.contador && !esEdicionMasiva ? "" : soloUbicacionEdit ? "md:col-span-2" : "lg:col-span-2"}`}>
+              <BulkCampo
+                enabled={esEdicionMasiva}
+                activo={camposBulk.has("observacion")}
+                onToggle={(on) => toggleCampoBulk("observacion", on)}
+                etiqueta="observación"
+              >
               <Label htmlFor="observacion_admin">Observación (administrador)</Label>
               <Textarea
                 id="observacion_admin"
@@ -2479,27 +2647,12 @@ export function ActivoForm({
                 onChange={(e) => setObservacionAdmin(e.target.value)}
                 placeholder="Notas del administrador. Si cambia el estado sin escribir nada, se registrará automáticamente."
               />
-              {esEdicionMasiva ? (
-                <>
-                  <label className="mt-1 flex cursor-pointer items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={aplicarObservacionAdminLote}
-                      onChange={(e) => setAplicarObservacionAdminLote(e.target.checked)}
-                    />
-                    {esEdicionSeleccion ? "Aplicar observación a los bienes seleccionados" : "Aplicar observación a todos los ejemplares"}
-                  </label>
-                  <p className="text-xs text-muted-foreground">
-                    {esEdicionSeleccion
-                ? "Si no marca esta opción, no se modificará la observación de cada bien seleccionado."
-                : "Si no marca esta opción, no se modificará la observación de cada unidad del lote."}
-                  </p>
-                </>
-              ) : (
+              </BulkCampo>
+              {!esEdicionMasiva ? (
                 <p className="text-xs text-muted-foreground">
                   No puede modificar las observaciones del contador. Su texto se muestra en azul.
                 </p>
-              )}
+              ) : null}
               </div>
             </div>
           </fieldset>

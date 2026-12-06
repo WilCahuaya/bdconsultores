@@ -67,6 +67,11 @@ import {
   Select,
   OrigenBienField,
   Textarea,
+  BulkCampo,
+  BulkCamposBar,
+  filtrarPatchCamposBulk,
+  MENSAJE_BULK_SIN_CAMPOS,
+  type CampoBulkId,
 } from "@inventario/ui";
 import { panelFieldsetClass, panelLegendClass, panelModalClass, fechaAdquisicionToneClass } from "@inventario/ui/panel";
 import type { ActivoConUbicacion } from "../lib/activos";
@@ -265,7 +270,17 @@ export function ActivoFormDesktop({
     null,
   );
   const [observacion, setObservacion] = useState(activo?.observacion ?? "");
-  const [aplicarObservacionLote, setAplicarObservacionLote] = useState(false);
+  /** En edición conjunta los campos nacen bloqueados: solo se copian los activos. */
+  const [camposBulk, setCamposBulk] = useState<ReadonlySet<CampoBulkId>>(() => new Set());
+  const toggleCampoBulk = useCallback((id: CampoBulkId, on: boolean) => {
+    setCamposBulk((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const desactivarCamposBulk = useCallback(() => setCamposBulk(new Set()), []);
   const [comprobanteSerie, setComprobanteSerie] = useState(
     activo?.comprobante_serie ? formatComprobanteSerieInput(activo.comprobante_serie) : "",
   );
@@ -734,6 +749,10 @@ export function ActivoFormDesktop({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (esEdicionMasiva && camposBulk.size === 0) {
+      setMessage(MENSAJE_BULK_SIN_CAMPOS);
+      return;
+    }
     if (!catalogo) {
       setMessage(
         categoria === "ACTIVO"
@@ -743,7 +762,7 @@ export function ActivoFormDesktop({
       return;
     }
 
-    if (esMenajeCategoria) {
+    if (esMenajeCategoria && !esEdicionMasiva) {
       const cantidadMenaje = parseCantidadMenaje(cantidad);
       if (cantidadMenaje.error) {
         setMessage(cantidadMenaje.error);
@@ -758,20 +777,24 @@ export function ActivoFormDesktop({
       }
     }
 
-    const fechaError = validarFechaDDMMYYYY(fechaAdquisicion);
-    if (fechaError) {
-      setFechaAdquisicionError(fechaError);
-      setMessage(fechaError);
-      return;
+    if (!esEdicionMasiva || camposBulk.has("fecha_adquisicion")) {
+      const fechaError = validarFechaDDMMYYYY(fechaAdquisicion);
+      if (fechaError) {
+        setFechaAdquisicionError(fechaError);
+        setMessage(fechaError);
+        return;
+      }
     }
-    const fechaInicioError = validarFechaInicioDepreciacion(
-      fechaInicioDepreciacion,
-      fechaAdquisicion,
-    );
-    if (fechaInicioError) {
-      setFechaInicioDepreciacionError(fechaInicioError);
-      setMessage(fechaInicioError);
-      return;
+    if (!esEdicionMasiva || camposBulk.has("fecha_inicio")) {
+      const fechaInicioError = validarFechaInicioDepreciacion(
+        fechaInicioDepreciacion,
+        fechaAdquisicion,
+      );
+      if (fechaInicioError) {
+        setFechaInicioDepreciacionError(fechaInicioError);
+        setMessage(fechaInicioError);
+        return;
+      }
     }
 
     if (!esEdicionMasiva && !esMenajeCategoria) {
@@ -797,7 +820,7 @@ export function ActivoFormDesktop({
 
     try {
     if (
-      mostrarCuentaContable &&
+      (mostrarCuentaContable || (esEdicionMasiva && camposBulk.has("cuenta"))) &&
       (cuentaCodigo.trim() || cuentaNombre.trim())
     ) {
       const cuentaError = validarCuentaContableParaCatalogo(cuentaCodigo, cuentaNombre);
@@ -910,9 +933,7 @@ export function ActivoFormDesktop({
         incremento_detalle: payload.incremento_detalle ?? null,
         valor_incremento: payload.valor_incremento ?? null,
       };
-      if (aplicarObservacionLote) {
-        bulkPatch.observacion = observacion.trim() || null;
-      }
+      bulkPatch.observacion = observacion.trim() || null;
       if (mostrarPosibleAmbiente) {
         bulkPatch.posible_ambiente_id = posibleAmbienteId || null;
       }
@@ -924,6 +945,7 @@ export function ActivoFormDesktop({
         bulkPatch.vida_util_meses = null;
       }
       if (
+        camposBulk.has("cuenta") &&
         mostrarCuentaContableBulk &&
         debePersistirCuentaContableEnActivo({
           esEdicion: true,
@@ -938,11 +960,18 @@ export function ActivoFormDesktop({
         bulkPatch.cuenta_contable_codigo = cuentaPayload.cuenta_contable_codigo;
         bulkPatch.cuenta_contable_nombre = cuentaPayload.cuenta_contable_nombre;
       }
-      if (valorEsMercado) {
-        bulkPatch.comprobante_path = null;
-        bulkPatch.comprobante_serie = null;
-      } else {
-        bulkPatch.comprobante_serie = comprobanteSerie.trim() || null;
+      if (camposBulk.has("comprobante")) {
+        if (valorEsMercado) {
+          bulkPatch.comprobante_path = null;
+          bulkPatch.comprobante_serie = null;
+        } else {
+          bulkPatch.comprobante_serie = comprobanteSerie.trim() || null;
+        }
+      }
+      const patchOffline = filtrarPatchCamposBulk(bulkPatch, camposBulk);
+      if (Object.keys(patchOffline).length === 0) {
+        setMessage(MENSAJE_BULK_SIN_CAMPOS);
+        return;
       }
 
       const files: {
@@ -953,12 +982,12 @@ export function ActivoFormDesktop({
         comprobanteName?: string;
         comprobanteType?: string;
       } = {};
-      if (!valorEsMercado && comprobanteFile) {
+      if (camposBulk.has("comprobante") && !valorEsMercado && comprobanteFile) {
         files.comprobanteBase64 = await fileToBase64(comprobanteFile);
         files.comprobanteName = comprobanteFile.name;
         files.comprobanteType = comprobanteFile.type;
       }
-      if (fotoFile) {
+      if (camposBulk.has("foto") && fotoFile) {
         files.fotoBase64 = await fileToBase64(fotoFile);
         files.fotoName = fotoFile.name;
         files.fotoType = fotoFile.type;
@@ -970,18 +999,18 @@ export function ActivoFormDesktop({
         esEdicionSeleccion
           ? {
               ids: seleccionIds,
-              patch: bulkPatch,
+              patch: patchOffline,
               files: Object.keys(files).length > 0 ? files : undefined,
             }
           : {
               activoId: activo.id,
-              patch: bulkPatch,
+              patch: patchOffline,
               files: Object.keys(files).length > 0 ? files : undefined,
             },
       );
       const actualizados = esEdicionSeleccion
-        ? await applyActivosSeleccionPatchLocal(entidadId, seleccionIds, bulkPatch)
-        : await applyActivosSimilaresPatchLocal(entidadId, activo, bulkPatch);
+        ? await applyActivosSeleccionPatchLocal(entidadId, seleccionIds, patchOffline)
+        : await applyActivosSimilaresPatchLocal(entidadId, activo, patchOffline);
       const alcance = esEdicionSeleccion ? seleccionIds.length : ejemplaresTotal;
       const unidad = esEdicionSeleccion ? "bienes" : "ejemplares";
       setMessage(
@@ -1109,9 +1138,7 @@ export function ActivoFormDesktop({
         incremento_detalle: payload.incremento_detalle ?? null,
         valor_incremento: payload.valor_incremento ?? null,
       };
-      if (aplicarObservacionLote) {
-        bulkPatch.observacion = observacion.trim() || null;
-      }
+      bulkPatch.observacion = observacion.trim() || null;
       if (mostrarPosibleAmbiente) {
         bulkPatch.posible_ambiente_id = posibleAmbienteId || null;
       }
@@ -1123,6 +1150,7 @@ export function ActivoFormDesktop({
         bulkPatch.vida_util_meses = null;
       }
       if (
+        camposBulk.has("cuenta") &&
         mostrarCuentaContableBulk &&
         debePersistirCuentaContableEnActivo({
           esEdicion: true,
@@ -1137,23 +1165,25 @@ export function ActivoFormDesktop({
         bulkPatch.cuenta_contable_codigo = cuentaPayload.cuenta_contable_codigo;
         bulkPatch.cuenta_contable_nombre = cuentaPayload.cuenta_contable_nombre;
       }
-      if (valorEsMercado) {
-        bulkPatch.comprobante_path = null;
-        bulkPatch.comprobante_serie = null;
-      } else {
-        bulkPatch.comprobante_serie = comprobanteSerie.trim() || null;
-        if (comprobanteFile) {
-          const upload = await uploadActivoFile(
-            entidadId,
-            activo.id,
-            comprobanteFile,
-            "comprobante",
-            activo.comprobante_path,
-          );
-          if (upload.path) bulkPatch.comprobante_path = upload.path;
+      if (camposBulk.has("comprobante")) {
+        if (valorEsMercado) {
+          bulkPatch.comprobante_path = null;
+          bulkPatch.comprobante_serie = null;
+        } else {
+          bulkPatch.comprobante_serie = comprobanteSerie.trim() || null;
+          if (comprobanteFile) {
+            const upload = await uploadActivoFile(
+              entidadId,
+              activo.id,
+              comprobanteFile,
+              "comprobante",
+              activo.comprobante_path,
+            );
+            if (upload.path) bulkPatch.comprobante_path = upload.path;
+          }
         }
       }
-      if (fotoFile) {
+      if (camposBulk.has("foto") && fotoFile) {
         const uploadFoto = await uploadActivoFile(
           entidadId,
           activo.id,
@@ -1162,6 +1192,11 @@ export function ActivoFormDesktop({
           activo.foto_path,
         );
         if (uploadFoto.path) bulkPatch.foto_path = uploadFoto.path;
+      }
+      bulkPatch = filtrarPatchCamposBulk(bulkPatch, camposBulk);
+      if (Object.keys(bulkPatch).length === 0) {
+        setMessage(MENSAJE_BULK_SIN_CAMPOS);
+        return;
       }
     }
 
@@ -1310,17 +1345,20 @@ export function ActivoFormDesktop({
         <div className="col-span-1 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-foreground lg:col-span-2">
           {esEdicionSeleccion ? (
             <>
-              Los cambios se aplicarán a los{" "}
-              <strong>{seleccionIds.length} bienes seleccionados</strong> con el mismo nombre.
-              Cada uno conserva su código, su serie y su ubicación.
+              Active solo los campos que quiere copiar a los{" "}
+              <strong>{seleccionIds.length} bienes seleccionados</strong>. Cada uno conserva su
+              código, su serie, su ubicación y los campos que deje bloqueados.
             </>
           ) : (
             <>
-              Los cambios se aplicarán a los{" "}
-              <strong>{ejemplaresTotal} ejemplares</strong> de este lote de compra. Cada unidad
-              conserva su código de barras y serie propios.
+              Active solo los campos que quiere copiar a los{" "}
+              <strong>{ejemplaresTotal} ejemplares</strong> de este lote. Cada unidad conserva su
+              código de barras, su serie y los campos que deje bloqueados.
             </>
           )}
+          <div className="mt-3 border-t border-primary/15 pt-3">
+            <BulkCamposBar activos={camposBulk.size} onDesactivarTodos={desactivarCamposBulk} />
+          </div>
         </div>
       )}
 
@@ -1342,17 +1380,28 @@ export function ActivoFormDesktop({
         <div className="flex min-w-0 flex-col gap-4">
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Categoría</legend>
-            <CategoriaBienSelector
-              value={categoria}
-              onChange={handleCategoriaChange}
-              ayuda={CATEGORIA_BIEN_AYUDA}
-              opciones={CATEGORIAS_FORMULARIO_BIEN.map((key) => ({
-                key,
-                ...CATEGORIA_BIEN_LABELS[key],
-              }))}
-            />
+            <BulkCampo
+              activo={camposBulk.has("categoria")}
+              onToggle={(on) => toggleCampoBulk("categoria", on)}
+              etiqueta="categoría"
+            >
+              <CategoriaBienSelector
+                value={categoria}
+                onChange={handleCategoriaChange}
+                ayuda={CATEGORIA_BIEN_AYUDA}
+                opciones={CATEGORIAS_FORMULARIO_BIEN.map((key) => ({
+                  key,
+                  ...CATEGORIA_BIEN_LABELS[key],
+                }))}
+              />
+            </BulkCampo>
             {mostrarCuentaContableBulk && (
               <div className="mt-4">
+                <BulkCampo
+                  activo={camposBulk.has("cuenta")}
+                  onToggle={(on) => toggleCampoBulk("cuenta", on)}
+                  etiqueta="cuenta contable"
+                >
                 <CuentaContableFields
                   codigo={cuentaCodigo}
                   nombre={cuentaNombre}
@@ -1364,6 +1413,7 @@ export function ActivoFormDesktop({
                   codigoId="activo_cuenta_codigo_bulk"
                   allowCreateNew
                 />
+                </BulkCampo>
               </div>
             )}
           </fieldset>
@@ -1371,55 +1421,90 @@ export function ActivoFormDesktop({
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Detalle del bien</legend>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-              <ActivoAtributoAutocomplete
-                id="marca_bulk"
-                label="Marca"
-                campo="marca"
-                value={marca}
-                onChange={setMarca}
-                onSearch={searchAtributo}
-              />
-              <ActivoAtributoAutocomplete
-                id="modelo_bulk"
-                label="Modelo"
-                campo="modelo"
-                value={modelo}
-                onChange={setModelo}
-                onSearch={searchAtributo}
-              />
-              <ActivoAtributoAutocomplete
-                id="color_bulk"
-                label="Color"
-                campo="color"
-                value={color}
-                onChange={setColor}
-                onSearch={searchAtributo}
-              />
+              <BulkCampo
+                activo={camposBulk.has("marca")}
+                onToggle={(on) => toggleCampoBulk("marca", on)}
+                etiqueta="marca"
+              >
+                <ActivoAtributoAutocomplete
+                  id="marca_bulk"
+                  label="Marca"
+                  campo="marca"
+                  value={marca}
+                  onChange={setMarca}
+                  onSearch={searchAtributo}
+                />
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("modelo")}
+                onToggle={(on) => toggleCampoBulk("modelo", on)}
+                etiqueta="modelo"
+              >
+                <ActivoAtributoAutocomplete
+                  id="modelo_bulk"
+                  label="Modelo"
+                  campo="modelo"
+                  value={modelo}
+                  onChange={setModelo}
+                  onSearch={searchAtributo}
+                />
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("color")}
+                onToggle={(on) => toggleCampoBulk("color", on)}
+                etiqueta="color"
+              >
+                <ActivoAtributoAutocomplete
+                  id="color_bulk"
+                  label="Color"
+                  campo="color"
+                  value={color}
+                  onChange={setColor}
+                  onSearch={searchAtributo}
+                />
+              </BulkCampo>
             </div>
             <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <ActivoAtributoAutocomplete
-                id="medidas_bulk"
-                label="Medidas"
-                campo="medidas"
-                value={medidas}
-                onChange={setMedidas}
-                onSearch={searchAtributo}
-                placeholder='Ej. 65", 120 cm, 2.5 m, 20 L'
-              />
-              <ActivoAtributoAutocomplete
-                id="detalle_bulk"
-                label="Características"
-                campo="detalle"
-                value={detalle}
-                onChange={setDetalle}
-                onSearch={searchAtributo}
-                placeholder="Ej. con respaldo, tapizado en cuero…"
-              />
+              <BulkCampo
+                activo={camposBulk.has("medidas")}
+                onToggle={(on) => toggleCampoBulk("medidas", on)}
+                etiqueta="medidas"
+              >
+                <ActivoAtributoAutocomplete
+                  id="medidas_bulk"
+                  label="Medidas"
+                  campo="medidas"
+                  value={medidas}
+                  onChange={setMedidas}
+                  onSearch={searchAtributo}
+                  placeholder='Ej. 65", 120 cm, 2.5 m, 20 L'
+                />
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("caracteristicas")}
+                onToggle={(on) => toggleCampoBulk("caracteristicas", on)}
+                etiqueta="características"
+              >
+                <ActivoAtributoAutocomplete
+                  id="detalle_bulk"
+                  label="Características"
+                  campo="detalle"
+                  value={detalle}
+                  onChange={setDetalle}
+                  onSearch={searchAtributo}
+                  placeholder="Ej. con respaldo, tapizado en cuero…"
+                />
+              </BulkCampo>
             </div>
           </fieldset>
 
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Valoración y documentación</legend>
+            <BulkCampo
+              activo={camposBulk.has("valor")}
+              onToggle={(on) => toggleCampoBulk("valor", on)}
+              etiqueta="valor"
+            >
             <div className="grid gap-4 sm:grid-cols-2">
               <IncrementoMejoraField
                 idPrefix="incremento_bulk"
@@ -1447,7 +1532,13 @@ export function ActivoFormDesktop({
                 </label>
               </div>
             </div>
+            </BulkCampo>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <BulkCampo
+                activo={camposBulk.has("fecha_adquisicion")}
+                onToggle={(on) => toggleCampoBulk("fecha_adquisicion", on)}
+                etiqueta="fecha de adquisición"
+              >
               <div className="space-y-2">
                 <Label htmlFor="fecha_adquisicion_bulk">Fecha de adquisición</Label>
                 <FechaDdMmYyyyInput
@@ -1469,6 +1560,12 @@ export function ActivoFormDesktop({
                   </p>
                 )}
               </div>
+              </BulkCampo>
+              <BulkCampo
+                activo={camposBulk.has("fecha_inicio")}
+                onToggle={(on) => toggleCampoBulk("fecha_inicio", on)}
+                etiqueta="fecha de inicio de depreciación"
+              >
               <div className="space-y-2">
                 <Label htmlFor="fecha_inicio_depreciacion_bulk">Fecha de inicio de depreciación</Label>
                 <FechaDdMmYyyyInput
@@ -1487,8 +1584,14 @@ export function ActivoFormDesktop({
                   </p>
                 )}
               </div>
+              </BulkCampo>
             </div>
             {!valorEsMercado && (
+              <BulkCampo
+                activo={camposBulk.has("comprobante")}
+                onToggle={(on) => toggleCampoBulk("comprobante", on)}
+                etiqueta="comprobante"
+              >
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="comprobante_serie_bulk">Serie del comprobante</Label>
@@ -1514,7 +1617,7 @@ export function ActivoFormDesktop({
                     hint={
                       activo.comprobante_path && !comprobanteFile
                         ? "Ya hay un PDF en el lote"
-                        : "Se aplicará a todas las unidades del lote"
+                        : "Solo se copia si deja este campo activo."
                     }
                     canPreview={Boolean(comprobanteFile || activo.comprobante_path)}
                     previewLabel="Previsualizar comprobante"
@@ -1522,7 +1625,13 @@ export function ActivoFormDesktop({
                   />
                 </div>
               </div>
+              </BulkCampo>
             )}
+            <BulkCampo
+              activo={camposBulk.has("foto")}
+              onToggle={(on) => toggleCampoBulk("foto", on)}
+              etiqueta="foto"
+            >
             <div className="mt-4 space-y-2">
               <Label htmlFor="foto_bulk">Foto del activo</Label>
               <FileInput
@@ -1536,16 +1645,22 @@ export function ActivoFormDesktop({
                 emptyLabel="Sin foto adjunta"
                 hint={
                   activo.foto_path && !fotoFile
-                    ? "Ya hay una foto en el lote. Puede elegir otra imagen para reemplazarla en todas las unidades."
-                    : "Se aplicará a todas las unidades. Formatos: JPG, PNG, WebP, GIF, BMP, HEIC, AVIF, TIFF."
+                    ? "Ya hay una foto. Si activa este campo y elige otra, reemplaza la de los bienes."
+                    : "Solo se copia si deja este campo activo. Formatos: JPG, PNG, WebP, GIF, BMP, HEIC, AVIF, TIFF."
                 }
                 canPreview={Boolean(fotoFile || activo.foto_path)}
                 previewLabel="Previsualizar foto"
                 onPreview={() => setFotoPreviewOpen(true)}
               />
             </div>
+            </BulkCampo>
             {mostrarDepreciacionBulk && (
               <>
+                <BulkCampo
+                  activo={camposBulk.has("depreciacion")}
+                  onToggle={(on) => toggleCampoBulk("depreciacion", on)}
+                  etiqueta="depreciación"
+                >
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="depreciacion_bulk">Depreciación anual</Label>
@@ -1566,6 +1681,7 @@ export function ActivoFormDesktop({
                     />
                   </div>
                 </div>
+                </BulkCampo>
                 <div className="mt-4 grid grid-cols-1 gap-4 rounded-md bg-muted/50 p-3 sm:grid-cols-3">
                   <div>
                     <p className="text-xs text-muted-foreground">Periodo (meses)</p>
@@ -1588,6 +1704,11 @@ export function ActivoFormDesktop({
         <div className="flex min-w-0 flex-col gap-4">
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Estado del bien</legend>
+            <BulkCampo
+              activo={camposBulk.has("estado")}
+              onToggle={(on) => toggleCampoBulk("estado", on)}
+              etiqueta="estado"
+            >
             <div className="space-y-2">
               <Label htmlFor="estado_bien_bulk">Estado</Label>
               <Select
@@ -1604,12 +1725,25 @@ export function ActivoFormDesktop({
                 ]}
               />
             </div>
-            <OrigenBienField id="origen_bulk" value={origen} onChange={setOrigen} />
+            </BulkCampo>
+            <div className="mt-3">
+              <BulkCampo
+                activo={camposBulk.has("origen")}
+                onToggle={(on) => toggleCampoBulk("origen", on)}
+                etiqueta="origen"
+              >
+                <OrigenBienField id="origen_bulk" value={origen} onChange={setOrigen} />
+              </BulkCampo>
+            </div>
           </fieldset>
 
           <fieldset className={panelFieldsetClass}>
             <legend className={panelLegendClass}>Observaciones</legend>
-            <div className="space-y-2">
+            <BulkCampo
+              activo={camposBulk.has("observacion")}
+              onToggle={(on) => toggleCampoBulk("observacion", on)}
+              etiqueta="observación"
+            >
               <Textarea
                 id="observacion_bulk"
                 className="min-h-[120px]"
@@ -1617,22 +1751,17 @@ export function ActivoFormDesktop({
                 onChange={(e) => setObservacion(e.target.value)}
                 placeholder="Notas adicionales, incidencias, condiciones especiales…"
               />
-            </div>
-            <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={aplicarObservacionLote}
-                onChange={(e) => setAplicarObservacionLote(e.target.checked)}
-              />
-              {esEdicionSeleccion
-                ? "Aplicar observación a los bienes seleccionados"
-                : "Aplicar observación a todos los ejemplares"}
-            </label>
+            </BulkCampo>
           </fieldset>
 
           {mostrarPosibleAmbiente && (
             <fieldset className={panelFieldsetClass}>
               <legend className={panelLegendClass}>Posible ambiente</legend>
+              <BulkCampo
+                activo={camposBulk.has("posible_ambiente")}
+                onToggle={(on) => toggleCampoBulk("posible_ambiente", on)}
+                etiqueta="posible ambiente"
+              >
               <p className="mb-3 text-sm text-muted-foreground">
                 Sugerencia de destino (opcional). Al validar podrá confirmarla o elegir otra.
               </p>
@@ -1670,6 +1799,7 @@ export function ActivoFormDesktop({
                   options={posibleAmbientesOpciones}
                 />
               </div>
+              </BulkCampo>
             </fieldset>
           )}
         </div>
