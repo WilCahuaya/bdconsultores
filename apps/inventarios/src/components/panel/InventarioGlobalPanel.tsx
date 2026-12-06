@@ -541,8 +541,8 @@ export function InventarioGlobalPanel({
                 </div>
               </div>
 
-              <div className={panelFilterRowClass} role="tablist" aria-label="Filtros de inventario">
-                <div className="inline-flex w-full max-w-full flex-wrap gap-0.5 rounded-md border border-border/60 bg-muted/30 p-0.5 lg:w-auto">
+              <div className={`${panelFilterRowClass} lg:flex-nowrap`} role="tablist" aria-label="Filtros de inventario">
+                <div className="inline-flex w-full max-w-full shrink-0 flex-wrap gap-0.5 rounded-md border border-border/60 bg-muted/30 p-0.5 lg:w-auto lg:flex-nowrap">
                   {filtrosEstado.map((f) => (
                     <button
                       key={f.value || "all"}
@@ -561,7 +561,7 @@ export function InventarioGlobalPanel({
                   ))}
                 </div>
 
-                <div className="flex w-full min-w-0 basis-full flex-col gap-2 lg:basis-auto lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
+                <div className="flex w-full min-w-0 basis-full flex-col gap-2 lg:w-auto lg:min-w-0 lg:flex-1 lg:basis-0 lg:flex-row lg:flex-nowrap lg:items-center lg:justify-end">
                   <div className="w-full min-w-0 lg:max-w-md lg:flex-1 [&_input]:h-8 [&_input]:py-1 [&_input]:text-sm">
                     <PanelSearchInput
                       value={busqueda}
@@ -570,7 +570,7 @@ export function InventarioGlobalPanel({
                     />
                   </div>
 
-                  <div className="flex w-full items-center gap-2 lg:w-auto">
+                  <div className="flex w-full shrink-0 items-center gap-2 lg:w-auto">
                   <div className="min-w-0 flex-1 space-y-0.5 lg:w-[9.5rem] lg:flex-none">
                     <label
                       htmlFor="inventario_fecha_corte"
