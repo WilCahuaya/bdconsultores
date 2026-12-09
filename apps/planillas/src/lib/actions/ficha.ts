@@ -426,7 +426,10 @@ export async function confirmarContratoFirmado(
     return { error: "Este contrato ya está cerrado." };
   }
 
-  const jornada = contrato.jornada as string | null;
+  const jornada = snapshot.jornada;
+  if (solicitudRegistroAplica(jornada) && contrato.estado !== "PRESENTADO_MTPE") {
+    return { error: "Presente el contrato al MTPE antes de validarlo." };
+  }
   const respaldo = await hayRespaldoDeContrato(
     relacionId,
     contrato.documento_id as string | null,

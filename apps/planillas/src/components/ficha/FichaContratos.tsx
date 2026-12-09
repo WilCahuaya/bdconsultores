@@ -189,9 +189,15 @@ export function FichaContratos({
   const [eliminando, setEliminando] = useState<ContratoRow | null>(null);
   const [validandoDatos, setValidandoDatos] = useState<FormData | null>(null);
   const [firmandoId, setFirmandoId] = useState<string | null>(null);
+  const [jornadaValidacion, setJornadaValidacion] = useState<{ id: string; jornada: string } | null>(null);
   const [vistaFirmandoId, setVistaFirmandoId] = useState<string | null>(null);
   const [vistaRespaldo, setVistaRespaldo] = useState<"contrato" | "solicitud">("contrato");
   const firmando = contratos.find((c) => c.id === firmandoId) ?? null;
+  const jornadaAlValidar =
+    firmando && jornadaValidacion?.id === firmando.id
+      ? jornadaValidacion.jornada
+      : (firmando?.jornada ?? trabajador.jornada);
+  const exigePresentacionMt = solicitudRegistroAplica(jornadaAlValidar);
   const pdfFirmando = firmando ? documentoDeContrato(firmando, documentos) : null;
   const tienePdfFirmando = firmando ? contratoTienePdf(firmando, documentos) : false;
   const solicitudAplicaFirmando = firmando
@@ -293,7 +299,8 @@ export function FichaContratos({
       pushToast("Este contrato ya está validado.", "error");
       return;
     }
-    if (firmando.estado !== "PRESENTADO_MTPE") {
+    const jornadaForm = String(formData.get("jornada") ?? "").trim();
+    if (solicitudRegistroAplica(jornadaForm || firmando.jornada) && firmando.estado !== "PRESENTADO_MTPE") {
       pushToast("Presente el contrato al MTPE antes de validarlo.", "error");
       return;
     }
@@ -543,8 +550,9 @@ export function FichaContratos({
                     key={`conf-${firmando.id}-${firmando.horario}-${firmando.remuneracion}`}
                     trabajador={trabajador}
                     contrato={firmando}
+                    onJornadaChange={(jornada) => setJornadaValidacion({ id: firmando.id, jornada })}
                   />
-                  {firmando.estado !== "PRESENTADO_MTPE" ? (
+                  {exigePresentacionMt && firmando.estado !== "PRESENTADO_MTPE" ? (
                     <>
                       <p className="text-sm text-muted-foreground">
                         Primero marque el contrato como presentado al MTPE. Después suba el firmado y valídelo.
@@ -689,12 +697,16 @@ export function FichaContratos({
               const cerrado = c.estado === "RECOGIDO" || c.estado === "COMPLETO" || c.estado === "BAJA";
               const elaborado = c.estado === "ELABORADO" || c.estado === "PENDIENTE_DOCS";
               const presentado = c.estado === "PRESENTADO_MTPE";
+              const exigePresentacionMt = solicitudRegistroAplica(c.jornada ?? trabajador.jornada);
               const puedeEditarEliminar = canWrite && !cerrado;
-              const puedePresentarMtpe = canWrite && elaborado && !c.datos_confirmados;
-              // Tras presentar al MTPE (o si ya hay archivo en elaborado): subir / validar.
+              const puedePresentarMtpe = canWrite && elaborado && !c.datos_confirmados && exigePresentacionMt;
+              // Tiempo completo no pasa por el MTPE: se sube el firmado y se valida.
               const puedeSubirRespaldo =
-                canWrite && c.estado !== "BAJA" && (presentado || cerrado || (elaborado && conRespaldo) || c.datos_confirmados);
-              const puedeValidar = puedeEditarEliminar && !c.datos_confirmados && conRespaldo && presentado;
+                canWrite &&
+                c.estado !== "BAJA" &&
+                (presentado || cerrado || c.datos_confirmados || (elaborado && (conRespaldo || !exigePresentacionMt)));
+              const puedeValidar =
+                puedeEditarEliminar && !c.datos_confirmados && conRespaldo && (presentado || !exigePresentacionMt);
               const puedeMarcar =
                 canMarcarRecogido &&
                 c.datos_confirmados &&
@@ -923,9 +935,11 @@ function ResumenValidacionContrato({
 function DatosContratoFields({
   trabajador,
   contrato,
+  onJornadaChange,
 }: {
   trabajador: TrabajadorListItem;
   contrato: ContratoRow | null;
+  onJornadaChange?: (jornada: string) => void;
 }) {
   const [jornada, setJornada] = useState(contrato?.jornada ?? trabajador.jornada ?? "");
   const [remuneracion, setRemuneracion] = useState(
@@ -950,7 +964,10 @@ function DatosContratoFields({
         value={jornada}
         allowEmpty
         options={Object.entries(JORNADA_LABEL).map(([value, label]) => ({ value, label }))}
-        onChange={(event) => setJornada(event.target.value)}
+        onChange={(event) => {
+          setJornada(event.target.value);
+          onJornadaChange?.(event.target.value);
+        }}
       />
       <DateField
         label="Fecha de inicio de contrato"

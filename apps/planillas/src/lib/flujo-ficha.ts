@@ -652,6 +652,10 @@ export function resolverSiguientePaso(input: FlujoFichaInput, esEstudio: boolean
     !vigente.datos_confirmados &&
     !firmado
   ) {
+    const jornada = vigente.jornada ?? input.jornada;
+    if (!solicitudRegistroAplica(jornada)) {
+      return { paso: "contratos", tab: "contratos", etiqueta: etiquetaSubirRespaldo(jornada), rol: "empresa" };
+    }
     return { paso: "contratos", tab: "contratos", etiqueta: "Presentar contrato al MTPE", rol: "empresa" };
   }
   if (borrador && vigente?.estado === "PRESENTADO_MTPE" && !firmado) {
@@ -898,6 +902,10 @@ export function resolverEtapaContrato(
     !vigente.datos_confirmados &&
     !firmado
   ) {
+    const jornada = vigente.jornada ?? flujo.jornada;
+    if (!solicitudRegistroAplica(jornada)) {
+      return { id: "firmar", etiqueta: etiquetaFaltaRespaldo(jornada), tab: "contratos", rol: "empresa", pendiente: true };
+    }
     return { id: "mtpe", etiqueta: "Falta presentar el contrato al MTPE", tab: "contratos", rol: "empresa", pendiente: true };
   }
   if (borrador && vigente?.estado === "PRESENTADO_MTPE" && !firmado) {
