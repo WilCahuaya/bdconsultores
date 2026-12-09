@@ -536,11 +536,11 @@ export function Dialog({
                 extra ? "flex flex-wrap items-center gap-x-3 gap-y-2" : "space-y-1",
               )}
             >
-              <h2 id="dialog-title" className={cn("text-lg font-semibold", extra && "shrink-0 whitespace-nowrap")}>
+              <h2 id="dialog-title" className={cn("text-lg font-semibold", extra ? "shrink-0 whitespace-nowrap" : false)}>
                 {title}
               </h2>
               {description && (
-                <p className={cn("text-sm text-muted-foreground", extra && "shrink-0 whitespace-nowrap")}>{description}</p>
+                <p className={cn("text-sm text-muted-foreground", extra ? "shrink-0 whitespace-nowrap" : false)}>{description}</p>
               )}
               {extra ? <div className="flex shrink-0 flex-nowrap items-center gap-2">{extra}</div> : null}
             </div>
