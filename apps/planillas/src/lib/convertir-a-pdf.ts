@@ -154,11 +154,49 @@ function bitmapAJpeg(bitmap: ImageBitmap): Promise<{ jpeg: Uint8Array; ancho: nu
 }
 
 async function docxAPdf(buffer: ArrayBuffer): Promise<Uint8Array> {
-  const mammoth = await import("mammoth");
-  const convertido = await mammoth.convertToHtml({ arrayBuffer: buffer });
-  const bloques = htmlABloques(convertido.value);
-  if (bloques.length === 0) throw new Error("No se pudo convertir el Word. El archivo no tiene contenido.");
-  return bloquesAPdf(bloques);
+  if (typeof document === "undefined") throw new Error("No se pudo convertir el Word.");
+  const { renderAsync } = await import("docx-preview");
+  const { default: html2canvas } = await import("html2canvas");
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = "position:fixed;left:-10000px;top:0;background:#ffffff;pointer-events:none;";
+  document.body.appendChild(host);
+  try {
+    await renderAsync(buffer, host, host, {
+      inWrapper: true,
+      ignoreWidth: false,
+      ignoreHeight: false,
+      breakPages: true,
+      useBase64URL: true,
+      renderHeaders: true,
+      renderFooters: true,
+      ignoreLastRenderedPageBreak: false,
+    });
+    const paginas = [...host.querySelectorAll("section.docx")] as HTMLElement[];
+    if (paginas.length === 0) throw new Error("No se pudo convertir el Word. El archivo no tiene contenido.");
+    const { PDFDocument } = await import("pdf-lib");
+    const pdf = await PDFDocument.create();
+    for (const pagina of paginas) {
+      pagina.style.boxShadow = "none";
+      pagina.style.margin = "0";
+      const canvas = await html2canvas(pagina, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+      });
+      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
+      if (!png) throw new Error("No se pudo convertir el Word.");
+      const image = await pdf.embedPng(new Uint8Array(await png.arrayBuffer()));
+      const ancho = (Math.max(pagina.offsetWidth, 1) * 72) / 96;
+      const alto = (Math.max(pagina.offsetHeight, 1) * 72) / 96;
+      const page = pdf.addPage([ancho, alto]);
+      page.drawImage(image, { x: 0, y: 0, width: ancho, height: alto });
+    }
+    return pdf.save();
+  } finally {
+    host.remove();
+  }
 }
 
 async function excelAPdf(buffer: ArrayBuffer): Promise<Uint8Array> {
@@ -196,68 +234,6 @@ async function excelAPdf(buffer: ArrayBuffer): Promise<Uint8Array> {
 }
 
 type Bloque = { tipo: "titulo" | "texto" | "imagen"; texto?: string; bytes?: Uint8Array; mime?: string };
-
-function htmlABloques(html: string): Bloque[] {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const bloques: Bloque[] = [];
-  const visitar = (nodo: Node) => {
-    if (nodo.nodeType !== Node.ELEMENT_NODE) return;
-    const el = nodo as HTMLElement;
-    const tag = el.tagName.toLowerCase();
-    if (tag === "img") {
-      const datos = dataUrlBytes(el.getAttribute("src") ?? "");
-      if (datos) bloques.push({ tipo: "imagen", bytes: datos.bytes, mime: datos.mime });
-      return;
-    }
-    if (tag === "table") {
-      for (const fila of el.querySelectorAll("tr")) {
-        const texto = [...fila.querySelectorAll("th,td")]
-          .map((celda) => (celda.textContent ?? "").replace(/\s+/g, " ").trim())
-          .filter(Boolean)
-          .join("  ·  ");
-        if (texto) bloques.push({ tipo: "texto", texto });
-      }
-      return;
-    }
-    if (tag === "h1" || tag === "h2" || tag === "h3") {
-      const texto = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (texto) bloques.push({ tipo: "titulo", texto });
-      return;
-    }
-    if (tag === "p" || tag === "li") {
-      const prefijo = tag === "li" ? "- " : "";
-      let texto = "";
-      const soltarTexto = () => {
-        const limpio = texto.replace(/\s+/g, " ").trim();
-        texto = "";
-        if (limpio) bloques.push({ tipo: "texto", texto: `${prefijo}${limpio}` });
-      };
-      for (const hijo of el.childNodes) {
-        if (hijo.nodeType === Node.ELEMENT_NODE && (hijo as HTMLElement).tagName.toLowerCase() === "img") {
-          soltarTexto();
-          const datos = dataUrlBytes((hijo as HTMLElement).getAttribute("src") ?? "");
-          if (datos) bloques.push({ tipo: "imagen", bytes: datos.bytes, mime: datos.mime });
-          continue;
-        }
-        texto += hijo.textContent ?? "";
-      }
-      soltarTexto();
-      return;
-    }
-    for (const hijo of el.childNodes) visitar(hijo);
-  };
-  for (const hijo of doc.body.childNodes) visitar(hijo);
-  return bloques;
-}
-
-function dataUrlBytes(src: string): { mime: string; bytes: Uint8Array } | null {
-  const match = /^data:([^;,]+);base64,(.+)$/i.exec(src);
-  if (!match?.[1] || !match[2]) return null;
-  const binary = atob(match[2]);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return { mime: match[1], bytes };
-}
 
 async function bloquesAPdf(bloques: Bloque[]): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts } = await import("pdf-lib");
