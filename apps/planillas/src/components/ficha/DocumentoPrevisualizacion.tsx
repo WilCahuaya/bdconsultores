@@ -142,12 +142,14 @@ export function VistaDocumentoGuardado({
   titulo,
   storagePath,
   compacto = false,
+  alto: altoExplicito,
 }: {
   titulo: string;
   storagePath: string;
   compacto?: boolean;
+  alto?: string;
 }) {
-  const alto = compacto ? "h-[min(38vh,24rem)]" : "h-[min(72vh,44rem)]";
+  const alto = altoExplicito ?? (compacto ? "h-[min(38vh,24rem)]" : "h-[min(72vh,44rem)]");
   const [marca, setMarca] = useState(0);
   const { vista } = useVistaDocumento(titulo, storagePath, null, true, alto, marca);
   const esPdf = archivoEsPdf(null, storagePath);

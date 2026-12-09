@@ -603,12 +603,20 @@ export function FichaContratos({
                   )}
                 </div>
                 {verRespaldos ? (
-                  <div className="space-y-4 lg:sticky lg:top-4">
+                  <div className="lg:sticky lg:top-2">
                     {mostrarContratoVista && rutaContratoFirmado ? (
-                      <VistaDocumentoGuardado titulo="Contrato firmado" storagePath={rutaContratoFirmado} />
+                      <VistaDocumentoGuardado
+                        titulo="Contrato firmado"
+                        storagePath={rutaContratoFirmado}
+                        alto="h-[max(36rem,calc(100dvh-14rem))]"
+                      />
                     ) : null}
                     {mostrarSolicitudVista && rutaSolicitudFirmando ? (
-                      <VistaDocumentoGuardado titulo="Solicitud de registro" storagePath={rutaSolicitudFirmando} />
+                      <VistaDocumentoGuardado
+                        titulo="Solicitud de registro"
+                        storagePath={rutaSolicitudFirmando}
+                        alto="h-[max(36rem,calc(100dvh-14rem))]"
+                      />
                     ) : null}
                   </div>
                 ) : null}
