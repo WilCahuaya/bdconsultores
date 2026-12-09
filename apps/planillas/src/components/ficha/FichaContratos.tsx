@@ -21,6 +21,7 @@ import { ESTADO_CONTRATO_LABEL, JORNADA_LABEL, cargoCanonico, formatFechaPlanill
 import { descargarContratoWord } from "@/lib/descargar-contrato-word";
 import { nombreBaseContrato } from "@/lib/nombre-archivo";
 import { Field, DateField, FormSection, SelectField } from "@/components/fields";
+import { useGenerarDocumentos } from "@/components/ficha/GenerarDocumentos";
 import { HorarioLaboralField } from "@/components/ficha/HorarioLaboralField";
 import { HorarioContratoVista } from "@/components/ficha/HorarioContratoVista";
 import { FichaDocumentos } from "@/components/ficha/FichaDocumentos";
@@ -184,7 +185,8 @@ export function FichaContratos({
     (c) => c.estado !== "RECOGIDO" && c.estado !== "BAJA" && c.estado !== "COMPLETO",
   );
   const [pending, setPending] = useState<"generar" | "editar" | "confirmar" | string | null>(null);
-  const [mostrarGenerar, setMostrarGenerar] = useState(false);
+  const { panel, setPanel } = useGenerarDocumentos();
+  const mostrarGenerar = panel === "contrato";
   const [editando, setEditando] = useState<ContratoRow | null>(null);
   const [eliminando, setEliminando] = useState<ContratoRow | null>(null);
   const [validandoDatos, setValidandoDatos] = useState<FormData | null>(null);
@@ -227,7 +229,7 @@ export function FichaContratos({
       pushToast(result.error ?? "No se pudo generar el contrato.", "error");
       return;
     }
-    setMostrarGenerar(false);
+    setPanel((actual) => (actual === "contrato" ? null : actual));
     setFirmandoId(null);
     pushToast("Contrato generado.");
     router.refresh();
@@ -317,7 +319,7 @@ export function FichaContratos({
   }
 
   async function onSubirFirmado(contrato: ContratoRow) {
-    setMostrarGenerar(false);
+    setPanel((actual) => (actual === "contrato" ? null : actual));
     setEditando(null);
     setValidandoDatos(null);
     if (!contrato.documento_id && contrato.estado !== "BAJA") {
@@ -384,41 +386,25 @@ export function FichaContratos({
           {ETIQUETA_FALTA_CONTRATO_FIRMADO_VALIDADO}. Use «Subir firmado» en la versión validada.
         </p>
       ) : null}
-      {canWrite ? <p className="text-sm text-muted-foreground">Generar abre una versión nueva.</p> : null}
-
-      {canWrite ? (
+      {canWrite && abierto ? (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => {
-            setEditando(null);
-            setFirmandoId(null);
-            setMostrarGenerar((v) => !v);
-          }}>
-            {mostrarGenerar ? "Ocultar formulario" : "Generar contrato"}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending === `word-${abierto.id}`}
+            onClick={() => void onDescargar(abierto.id)}
+          >
+            {pending === `word-${abierto.id}` ? "Descargando…" : "Descargar Word"}
           </Button>
-          {abierto ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending === `word-${abierto.id}`}
-                onClick={() => void onDescargar(abierto.id)}
-              >
-                {pending === `word-${abierto.id}` ? "Descargando…" : "Descargar Word"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => abrirVistaPrevia(relacionId, abierto.id)}>
-                Vista previa
-              </Button>
-            </>
-          ) : null}
+          <Button type="button" variant="outline" onClick={() => abrirVistaPrevia(relacionId, abierto.id)}>
+            Vista previa
+          </Button>
         </div>
       ) : null}
 
       {canWrite && mostrarGenerar && !editando ? (
         <form action={onGenerar}>
-          <FormSection
-            title="Generar contrato"
-            hint="Crea una versión nueva, aunque la anterior no tenga respaldo ni esté recogida. Estos datos van solo a este documento. Al confirmar, cargo, horario y jornada pasan al puesto solo si esta versión es la más reciente firmada. La fecha de inicio pasa a la fecha de ingreso solo si este es el primer contrato o solicitud firmado."
-          >
+          <FormSection title="Generar contrato">
             <DatosContratoFields
               key={`gen-${base?.id ?? "nuevo"}-${base?.horario ?? ""}`}
               trabajador={trabajador}
@@ -787,7 +773,7 @@ export function FichaContratos({
                           <AccionIconButton
                             label="Editar"
                             onClick={() => {
-                              setMostrarGenerar(false);
+                              setPanel((actual) => (actual === "contrato" ? null : actual));
                               setFirmandoId(null);
                               setValidandoDatos(null);
                               setEditando(c);

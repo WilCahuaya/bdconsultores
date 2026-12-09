@@ -10,6 +10,7 @@ import { FichaAltaDocumentos } from "@/components/ficha/FichaAltaDocumentos";
 import { FichaPersonaForm, FichaPuestoForm } from "@/components/ficha/FichaDatosForm";
 import { FichaContratos } from "@/components/ficha/FichaContratos";
 import { FichaAdendas } from "@/components/ficha/FichaAdendas";
+import { GenerarDocumentosProvider } from "@/components/ficha/GenerarDocumentos";
 import { ApartadoDesplegable } from "@/components/ficha/ApartadoDesplegable";
 import { FichaPensiones } from "@/components/ficha/FichaPensiones";
 import { FichaTRegistro } from "@/components/ficha/FichaTRegistro";
@@ -99,6 +100,10 @@ export default async function ContratoProcesoPage({
     id: item.id,
     etiqueta: `${etiquetaTrabajador(item.persona, item.numero)}${item.estado === "CESADA" ? " · Baja" : ""}`,
   }));
+  const hayContratoVigente = contratos.some((contrato) => contrato.es_vigente && contrato.datos_confirmados);
+  const hayAdendaEnCurso = adendas.some(
+    (adenda) => adenda.estado !== "RECOGIDO" && adenda.estado !== "BAJA" && adenda.estado !== "COMPLETO",
+  );
 
   return (
     <PlanillasShell profile={profile} entidadId={trabajador.entidad_id}>
@@ -186,7 +191,17 @@ export default async function ContratoProcesoPage({
         {paso === "persona" ? <FichaPersonaForm trabajador={trabajador} canWrite={canEditFicha} /> : null}
         {paso === "puesto" ? <FichaPuestoForm trabajador={trabajador} canWrite={canEditFicha} /> : null}
         {paso === "contratos" ? (
-          <>
+          <GenerarDocumentosProvider
+            canWrite={canEditFicha}
+            puedeAdenda={hayContratoVigente && !hayAdendaEnCurso}
+            bloqueoAdenda={
+              hayContratoVigente
+                ? hayAdendaEnCurso
+                  ? "Ya hay una adenda en curso."
+                  : null
+                : "Confirme el contrato firmado antes de generar una adenda."
+            }
+          >
             <FichaContratos
               relacionId={params.relacionId}
               entidadId={trabajador.entidad_id}
@@ -207,7 +222,7 @@ export default async function ContratoProcesoPage({
               canWrite={canEditFicha}
               canMarcarRecogido={puedeMarcarContratoRecogido(profile) && !fichaCesada}
             />
-          </>
+          </GenerarDocumentosProvider>
         ) : null}
         {paso === "alta" ? (
           <div className="space-y-4">

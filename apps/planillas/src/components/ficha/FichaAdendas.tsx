@@ -16,6 +16,7 @@ import {
 import type { ContratoRow } from "@/lib/actions/ficha";
 import type { TrabajadorListItem } from "@/lib/actions/trabajadores";
 import { DateField, Field, FormSection, SelectField } from "@/components/fields";
+import { useGenerarDocumentos } from "@/components/ficha/GenerarDocumentos";
 import { HorarioLaboralField } from "@/components/ficha/HorarioLaboralField";
 import { DOCUMENTO_ACCEPT } from "@/lib/documento-storage";
 import { EliminarPdfAdenda } from "@/components/ficha/ConfirmarEliminarArchivo";
@@ -61,7 +62,8 @@ export function FichaAdendas({
   const vigente = contratos.find((c) => c.es_vigente && c.datos_confirmados) ?? null;
   const abierto = adendas.find((a) => !cerrada(a.estado)) ?? null;
   const [pending, setPending] = useState<string | null>(null);
-  const [mostrarGenerar, setMostrarGenerar] = useState(adendas.length === 0);
+  const { panel, setPanel } = useGenerarDocumentos();
+  const mostrarGenerar = panel === "adenda";
   const [editando, setEditando] = useState(false);
   const [eliminando, setEliminando] = useState<AdendaRow | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export function FichaAdendas({
       pushToast(result.error ?? "No se pudo generar la adenda.", "error");
       return;
     }
-    setMostrarGenerar(false);
+    setPanel((actual) => (actual === "adenda" ? null : actual));
     setEditando(false);
     pushToast(editando ? "Adenda actualizada." : "Adenda generada.");
     router.refresh();
@@ -167,31 +169,17 @@ export function FichaAdendas({
       return;
     }
     setEliminando(null);
-    setMostrarGenerar(true);
+    setPanel("adenda");
     pushToast("Adenda eliminada.");
     router.refresh();
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        La adenda modifica una sola cláusula del contrato vigente: cargo, sueldo u horario. También guarda el
-        representante legal de la empresa en ese momento. El contrato original y la
-        fecha de ingreso no cambian. Al confirmar el PDF firmado, esa condición pasa a ser la vigente.
-      </p>
-
       {!vigente ? (
         <p className={`${panelCardClass} p-4 text-sm text-muted-foreground`}>
           Confirme el contrato firmado antes de generar una adenda.
         </p>
-      ) : null}
-
-      {canWrite && vigente && !abierto ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setMostrarGenerar((v) => !v)}>
-            {mostrarGenerar ? "Ocultar formulario" : "Generar adenda"}
-          </Button>
-        </div>
       ) : null}
 
       {abierto ? (
