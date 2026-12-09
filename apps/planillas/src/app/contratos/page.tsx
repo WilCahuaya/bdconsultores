@@ -26,7 +26,7 @@ import {
   resolverEtapaContrato,
   tRegistroAltaLista,
 } from "@/lib/flujo-ficha";
-import { compareTrabajadoresPorNumero, formatFechaPlanilla, formatNumeroTrabajador, nombreCompleto } from "@/lib/planillas-labels";
+import { compareTrabajadoresPorNumero, formatFechaPlanilla, formatNumeroTrabajador, nombreCompleto, TIEMPO_LABEL } from "@/lib/planillas-labels";
 
 function IconoEstado({ listo }: { listo: boolean }) {
   if (listo) {
@@ -110,6 +110,11 @@ function hrefContratos(entidadId: string, etapa?: string, bajas?: boolean) {
   if (etapa && etapa !== "todos") query.set("etapa", etapa);
   if (bajas) query.set("bajas", "1");
   return `/contratos?${query.toString()}`;
+}
+
+function etiquetaTipoContrato(jornada: string | null | undefined): string | null {
+  if (jornada === "TIEMPO_COMPLETO" || jornada === "TIEMPO_PARCIAL") return TIEMPO_LABEL[jornada];
+  return null;
 }
 
 function fechaAltaFila(trabajador: { fecha_ingreso: string | null }, flujo: ReturnType<typeof flujoDesdeTrabajador>) {
@@ -233,7 +238,7 @@ export default async function ContratosPage({
             </div>
 
             <div className={`${panelCardClass} panel-scroll-table overflow-x-auto p-0`}>
-              <table className="w-full min-w-[1400px] text-left text-sm">
+              <table className="w-full min-w-[1480px] text-left text-sm">
                 <thead className="border-b bg-muted/40 text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-medium">Nº</th>
@@ -244,6 +249,9 @@ export default async function ContratosPage({
                     <th className="px-3 py-2 font-medium">Pensiones</th>
                     <th className="px-3 py-2 font-medium" title="Constancia de asignación familiar, si la recibe">
                       Asignación familiar
+                    </th>
+                    <th className="px-3 py-2 font-medium" title="Jornada del contrato más reciente">
+                      Tipo
                     </th>
                     <th className="px-3 py-2 font-medium">Contrato</th>
                     <th className="px-3 py-2 font-medium" title="PDF firmado del contrato más reciente">
@@ -263,7 +271,7 @@ export default async function ContratosPage({
                 <tbody>
                   {visibles.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-8 text-muted-foreground" colSpan={14}>
+                      <td className="px-3 py-8 text-muted-foreground" colSpan={15}>
                         {filas.length === 0
                           ? "No hay trabajadores en esta empresa."
                           : mostrarBajas
@@ -303,6 +311,11 @@ export default async function ContratosPage({
                               recibe={trabajador.recibe_asignacion_familiar}
                               cargado={documentoCargado(flujo.documentos, "ASIGNACION_FAMILIAR")}
                             />
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2">
+                            {etiquetaTipoContrato(ultimo?.jornada ?? trabajador.jornada) ?? (
+                              <span className="text-muted-foreground">—</span>
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2">
                             {ultimo?.fecha_inicio || ultimo?.fecha_fin ? (
