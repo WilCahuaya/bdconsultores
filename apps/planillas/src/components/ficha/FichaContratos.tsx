@@ -842,6 +842,7 @@ export function FichaContratos({
         }}
         title="Validar contrato"
         description="¿Está seguro de que desea validar? Revise el resumen antes de continuar. El proceso del contrato terminará."
+        className="max-w-2xl"
         confirmLabel="Sí, validar"
         pending={pending === "confirmar"}
         onConfirm={() => {
@@ -913,11 +914,11 @@ function ResumenValidacionContrato({
   ];
 
   return (
-    <dl className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-border/70 bg-muted/30 p-3 text-sm">
+    <dl className="space-y-2 rounded-md border border-border/70 bg-muted/30 p-3 text-sm">
       {filas.map((fila) => (
-        <div key={fila.label} className="grid gap-0.5 sm:grid-cols-[8.5rem_1fr] sm:gap-2">
+        <div key={fila.label} className="grid gap-0.5 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
           <dt className="text-muted-foreground">{fila.label}</dt>
-          <dd className="min-w-0 font-medium text-foreground">{fila.value}</dd>
+          <dd className="min-w-0 break-words font-medium text-foreground">{fila.value}</dd>
         </div>
       ))}
     </dl>

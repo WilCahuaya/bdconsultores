@@ -15,6 +15,7 @@ export interface ConfirmDialogProps {
   error?: string | null;
   confirmDisabled?: boolean;
   onConfirm: () => void;
+  className?: string;
   children?: ReactNode;
 }
 
@@ -30,10 +31,11 @@ export function ConfirmDialog({
   error,
   confirmDisabled = false,
   onConfirm,
+  className = "max-w-md",
   children,
 }: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} title={title} description={description} className="max-w-md">
+    <Dialog open={open} onClose={onClose} title={title} description={description} className={className}>
       <div className="space-y-4">
         {children}
         {error && <p className="text-sm text-destructive">{error}</p>}
