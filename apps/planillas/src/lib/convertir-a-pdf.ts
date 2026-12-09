@@ -46,6 +46,22 @@ async function convertirAPdf(file: File): Promise<File> {
   return archivoPdf(bytes, nombrePdf(file.name));
 }
 
+/** Los datos rellenados van en cuadros de texto. El capturador no dibuja el texto dentro de un SVG. */
+function mostrarTextoDeCuadros(raiz: ParentNode) {
+  for (const caja of raiz.querySelectorAll("foreignObject")) {
+    const svg = caja.ownerSVGElement;
+    if (!svg || caja.childNodes.length === 0) continue;
+    const capa = document.createElement("div");
+    capa.style.cssText = svg.getAttribute("style") ?? "";
+    capa.style.zIndex = "5";
+    capa.style.overflow = "hidden";
+    capa.style.color = "#000";
+    capa.style.whiteSpace = "pre";
+    while (caja.firstChild) capa.appendChild(caja.firstChild);
+    svg.replaceWith(capa);
+  }
+}
+
 function nombrePdf(fileName: string): string {
   const base = fileName.replace(/\.[^.]+$/, "").trim();
   return `${base || "documento"}.pdf`;
@@ -172,6 +188,8 @@ async function docxAPdf(buffer: ArrayBuffer): Promise<Uint8Array> {
       renderFooters: true,
       ignoreLastRenderedPageBreak: false,
     });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))));
+    mostrarTextoDeCuadros(host);
     const paginas = [...host.querySelectorAll("section.docx")] as HTMLElement[];
     if (paginas.length === 0) throw new Error("No se pudo convertir el Word. El archivo no tiene contenido.");
     const { PDFDocument } = await import("pdf-lib");
