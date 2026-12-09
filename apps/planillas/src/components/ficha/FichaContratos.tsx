@@ -21,7 +21,7 @@ import { ESTADO_CONTRATO_LABEL, JORNADA_LABEL, cargoCanonico, formatFechaPlanill
 import { descargarContratoWord } from "@/lib/descargar-contrato-word";
 import { nombreBaseContrato } from "@/lib/nombre-archivo";
 import { Field, DateField, FormSection, SelectField } from "@/components/fields";
-import { useGenerarDocumentos } from "@/components/ficha/GenerarDocumentos";
+import { AccionesGenerar, useGenerarDocumentos } from "@/components/ficha/GenerarDocumentos";
 import { HorarioLaboralField } from "@/components/ficha/HorarioLaboralField";
 import { HorarioContratoVista } from "@/components/ficha/HorarioContratoVista";
 import { FichaDocumentos } from "@/components/ficha/FichaDocumentos";
@@ -387,19 +387,25 @@ export function FichaContratos({
         </p>
       ) : null}
       {canWrite && abierto ? (
-        <div className="flex flex-wrap gap-2">
+        <AccionesGenerar>
           <Button
             type="button"
             variant="outline"
+            className="shrink-0"
             disabled={pending === `word-${abierto.id}`}
             onClick={() => void onDescargar(abierto.id)}
           >
             {pending === `word-${abierto.id}` ? "Descargando…" : "Descargar Word"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => abrirVistaPrevia(relacionId, abierto.id)}>
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            onClick={() => abrirVistaPrevia(relacionId, abierto.id)}
+          >
             Vista previa
           </Button>
-        </div>
+        </AccionesGenerar>
       ) : null}
 
       {canWrite && mostrarGenerar && !editando ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@inventario/ui";
 import { AyudaIcono } from "@/components/AyudaIcono";
 
@@ -9,6 +10,7 @@ type Panel = "contrato" | "adenda" | null;
 type GenerarDocumentosContexto = {
   panel: Panel;
   setPanel: Dispatch<SetStateAction<Panel>>;
+  destinoAcciones: HTMLDivElement | null;
 };
 
 const Contexto = createContext<GenerarDocumentosContexto | null>(null);
@@ -17,6 +19,13 @@ export function useGenerarDocumentos(): GenerarDocumentosContexto {
   const valor = useContext(Contexto);
   if (!valor) throw new Error("useGenerarDocumentos debe usarse dentro de GenerarDocumentosProvider.");
   return valor;
+}
+
+/** Botones que se muestran en la misma fila que «Generar». */
+export function AccionesGenerar({ children }: { children: ReactNode }) {
+  const { destinoAcciones } = useGenerarDocumentos();
+  if (!destinoAcciones) return null;
+  return createPortal(children, destinoAcciones);
 }
 
 const TEXTO_CONTRATO =
@@ -37,10 +46,16 @@ export function GenerarDocumentosProvider({
   children: ReactNode;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
+  const [destinoAcciones, setDestinoAcciones] = useState<HTMLDivElement | null>(null);
   return (
-    <Contexto.Provider value={{ panel, setPanel }}>
+    <Contexto.Provider value={{ panel, setPanel, destinoAcciones }}>
       <div className="space-y-4">
-        {canWrite ? <MenuGenerar puedeAdenda={puedeAdenda} bloqueoAdenda={bloqueoAdenda} /> : null}
+        {canWrite ? (
+          <div className="flex flex-nowrap items-center gap-2">
+            <MenuGenerar puedeAdenda={puedeAdenda} bloqueoAdenda={bloqueoAdenda} />
+            <div ref={setDestinoAcciones} className="flex shrink-0 items-center gap-2" />
+          </div>
+        ) : null}
         {children}
       </div>
     </Contexto.Provider>
@@ -75,10 +90,11 @@ function MenuGenerar({ puedeAdenda, bloqueoAdenda }: { puedeAdenda: boolean; blo
   }
 
   return (
-    <div ref={rootRef} className="relative flex flex-wrap items-center gap-2">
+    <div ref={rootRef} className="relative flex shrink-0 flex-nowrap items-center gap-2">
       <Button
         type="button"
         variant="outline"
+        className="shrink-0"
         aria-expanded={menu}
         aria-haspopup="menu"
         aria-controls={menuId}
