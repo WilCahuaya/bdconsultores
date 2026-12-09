@@ -482,6 +482,7 @@ export function Dialog({
   onClose,
   title,
   description,
+  extra,
   children,
   className,
   style,
@@ -490,6 +491,8 @@ export function Dialog({
   onClose: () => void;
   title: string;
   description?: string;
+  /** Controles junto al título, en la misma línea. */
+  extra?: ReactNode;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -526,12 +529,20 @@ export function Dialog({
         )}
       >
         <div className="shrink-0 px-4 pb-2 pt-4 sm:px-6 sm:pb-3 sm:pt-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h2 id="dialog-title" className="text-lg font-semibold">
+          <div className={cn("flex justify-between gap-3", extra ? "items-center" : "items-start")}>
+            <div
+              className={cn(
+                "min-w-0 flex-1",
+                extra ? "flex flex-wrap items-center gap-x-3 gap-y-2" : "space-y-1",
+              )}
+            >
+              <h2 id="dialog-title" className={cn("text-lg font-semibold", extra && "shrink-0 whitespace-nowrap")}>
                 {title}
               </h2>
-              {description && <p className="text-sm text-muted-foreground">{description}</p>}
+              {description && (
+                <p className={cn("text-sm text-muted-foreground", extra && "shrink-0 whitespace-nowrap")}>{description}</p>
+              )}
+              {extra ? <div className="flex shrink-0 flex-nowrap items-center gap-2">{extra}</div> : null}
             </div>
             <button
               type="button"

@@ -35,7 +35,7 @@ function EnlaceAfpnet({ afpNombre }: { afpNombre?: string | null }) {
         href={AFPNET_URL}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+        className="inline-flex h-9 items-center whitespace-nowrap rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
       >
         Abrir AFPNet
       </a>
@@ -44,7 +44,7 @@ function EnlaceAfpnet({ afpNombre }: { afpNombre?: string | null }) {
           href={portal}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 items-center rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent"
+          className="inline-flex h-9 items-center whitespace-nowrap rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent"
         >
           Abrir {afpNombre}
         </a>
@@ -164,11 +164,15 @@ export function FichaPensiones({
           <BotonModalTramite
             titulo="Datos para tramitar AFP"
             descripcion="Abrir al copiar en AFPNet. Enlaces, datos y documento de pensiones firmado."
+            acciones={
+              <>
+                <AyudaIcono texto="Abra AFPNet, copie el DNI y los datos de abajo y péguelos en el alta. El documento de alta es opcional. Puede guardar con el nombre de AFP. Si el CUSPP llega después, la ficha queda con la alerta Falta CUSPP." />
+                <EnlaceAfpnet afpNombre={pension?.afp_nombre} />
+              </>
+            }
           >
-            <AyudaIcono texto="Abra AFPNet, copie el DNI y los datos de abajo y péguelos en el alta. El documento de alta es opcional. Puede guardar con el nombre de AFP. Si el CUSPP llega después, la ficha queda con la alerta Falta CUSPP." />
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <section className="space-y-3">
-                <EnlaceAfpnet afpNombre={pension?.afp_nombre} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <DatoAlta label="Empresa" value={entidad?.nombre ?? ""} />
                   <DatoAlta label="RUC" value={entidad?.ruc ?? ""} />

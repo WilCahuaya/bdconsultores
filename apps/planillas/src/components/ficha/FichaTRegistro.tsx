@@ -167,20 +167,24 @@ export function FichaTRegistro({
           <BotonModalTramite
             titulo="Datos para tramitar T-Registro"
             descripcion="Abrir al copiar en SUNAT. Enlace, datos, DNI y ficha."
-          >
-            <AyudaIcono
-              texto={`Planillas no entra sola. Abra SUNAT, copie estos datos y péguelos en el alta. La remuneración bruta es la remuneración más S/ ${ASIGNACION_FAMILIAR_SOLES} si tiene asignación familiar.`}
-            />
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-              <section className="space-y-4">
+            acciones={
+              <>
+                <AyudaIcono
+                  texto={`Planillas no entra sola. Abra SUNAT, copie estos datos y péguelos en el alta. La remuneración bruta es la remuneración más S/ ${ASIGNACION_FAMILIAR_SOLES} si tiene asignación familiar.`}
+                />
                 <a
                   href={TREGISTRO_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                  className="inline-flex h-9 items-center whitespace-nowrap rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
                 >
                   Abrir T-Registro
                 </a>
+              </>
+            }
+          >
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <section className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <DatoAlta label="DNI" value={persona.dni} />
                   <DatoAlta
