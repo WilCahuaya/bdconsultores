@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { panelCardClass } from "@inventario/ui/panel";
 import { savePension, setDocumentoArchivo, type DocumentoRow, type PensionRow } from "@/lib/actions/ficha";
 import type { TrabajadorListItem } from "@/lib/actions/trabajadores";
@@ -176,10 +177,7 @@ export function FichaPensiones({
             resumen="Abrir al copiar en AFPNet. Enlaces, datos y documento de pensiones firmado."
             defaultOpen={false}
           >
-            <p className="text-sm text-muted-foreground">
-              Abra AFPNet, copie el DNI y los datos de abajo y péguelos en el alta. El documento de alta es opcional.
-              Puede guardar con el nombre de AFP. Si el CUSPP llega después, la ficha queda con la alerta Falta CUSPP.
-            </p>
+            <AyudaIcono texto="Abra AFPNet, copie el DNI y los datos de abajo y péguelos en el alta. El documento de alta es opcional. Puede guardar con el nombre de AFP. Si el CUSPP llega después, la ficha queda con la alerta Falta CUSPP." />
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <section className="space-y-3">
                 <EnlaceAfpnet afpNombre={pension?.afp_nombre} />

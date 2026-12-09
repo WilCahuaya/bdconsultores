@@ -13,6 +13,7 @@ import { CapturaDesplegable, PreviewEscaneo } from "@/components/ficha/FichaAlta
 import { AltaPasosNav } from "@/components/ficha/FichaTabs";
 import { DOCUMENTO_ACCEPT } from "@/lib/documento-storage";
 import { TIPO_DOCUMENTO_LABEL } from "@/lib/planillas-labels";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { uploadDocumentoFile } from "@/lib/upload-documento";
 import type { Entidad } from "@inventario/types";
 
@@ -96,12 +97,12 @@ export function NuevoTrabajadorForm({
       <input type="hidden" name="apellido_materno" value={apellidoMaterno} />
       <input type="hidden" name="fecha_nacimiento" value={fechaNacimiento} />
 
-      <AltaPasosNav tab="documentos" />
-
-      <p className="text-sm text-muted-foreground">
-        Primero los escaneos. Al lado de cada uno, complete a mano los datos que más adelante usa Persona y el contrato.
-        En Sistema de pensión, en este paso solo se marca AFP u ONP.
-      </p>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <AltaPasosNav tab="documentos" />
+        </div>
+        <AyudaIcono texto="Primero los escaneos. Al lado de cada uno, complete a mano los datos que más adelante usa Persona y el contrato. En Sistema de pensión, en este paso solo se marca AFP u ONP." />
+      </div>
 
       {!lockEntidad ? (
         <div className={`${panelCardClass} p-5`}>
@@ -187,14 +188,16 @@ export function NuevoTrabajadorForm({
       />
 
       <section className={`${panelCardClass} space-y-2 p-5 opacity-60`}>
-        <p className="text-sm font-medium">{TIPO_DOCUMENTO_LABEL.FICHA_DATOS}</p>
-        <p className="text-sm text-muted-foreground">
-          Se habilita al guardar el DNI. Ahí se captura dirección, celular, correo y si recibe asignación familiar.
-        </p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-sm font-medium">{TIPO_DOCUMENTO_LABEL.FICHA_DATOS}</p>
+          <AyudaIcono texto="Se habilita al guardar el DNI. Ahí se captura dirección, celular, correo y si recibe asignación familiar." />
+        </div>
       </section>
       <section className={`${panelCardClass} space-y-2 p-5 opacity-60`}>
-        <p className="text-sm font-medium">{TIPO_DOCUMENTO_LABEL.PENSIONES_FIRMADO}</p>
-        <p className="text-sm text-muted-foreground">Se habilita al guardar el DNI. En el alta solo se marca AFP u ONP.</p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-sm font-medium">{TIPO_DOCUMENTO_LABEL.PENSIONES_FIRMADO}</p>
+          <AyudaIcono texto="Se habilita al guardar el DNI. En el alta solo se marca AFP u ONP." />
+        </div>
       </section>
     </form>
   );

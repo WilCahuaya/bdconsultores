@@ -15,6 +15,7 @@ import { getSignedDocumentoUrl } from "@/lib/storage-url";
 import { uploadDocumentoFile } from "@/lib/upload-documento";
 import { EliminarDocumentoGuardado } from "@/components/ficha/ConfirmarEliminarArchivo";
 import { Field, SelectField } from "@/components/fields";
+import { AyudaIcono } from "@/components/AyudaIcono";
 
 export function FichaDocumentos({
   relacionId,
@@ -97,9 +98,10 @@ export function FichaDocumentos({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        {hint ?? "Un archivo por documento (se puede reemplazar). PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."}
-      </p>
+      <AyudaIcono
+        label="Cómo subir documentos"
+        texto={hint ?? "Un archivo por documento (se puede reemplazar). PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."}
+      />
       <ul className={`${panelCardClass} divide-y p-0`}>
         {visibles.length === 0 ? (
           <li className="px-4 py-6 text-sm text-muted-foreground">Aún no hay documentos en este paso.</li>

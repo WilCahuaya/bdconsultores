@@ -14,6 +14,7 @@ import { DOCUMENTO_ACCEPT } from "@/lib/documento-storage";
 import { uploadDocumentoFile } from "@/lib/upload-documento";
 import { documentoCargado } from "@/lib/flujo-ficha";
 import { DateField, SelectField } from "@/components/fields";
+import { AyudaIcono } from "@/components/AyudaIcono";
 
 type MotivoBaja = "CARTA_RENUNCIA" | "TERMINO_CONTRATO" | "ACTA_FALLECIMIENTO";
 
@@ -131,11 +132,14 @@ export function DarDeBajaControl({
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        {esOnp
-          ? "Complete el formulario con previsualización. El sistema de pensión es ONP. El modal solo confirma el cese."
-          : "Complete el formulario con previsualización. El botón se habilita al marcar la baja de AFP. El modal solo confirma el cese."}
-      </p>
+      <AyudaIcono
+        label="Cómo dar de baja"
+        texto={
+          esOnp
+            ? "Complete el formulario con previsualización. El sistema de pensión es ONP. El modal solo confirma el cese."
+            : "Complete el formulario con previsualización. El botón se habilita al marcar la baja de AFP. El modal solo confirma el cese."
+        }
+      />
 
       <SelectField
         label="Motivo de baja"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { panelCardClass } from "@inventario/ui/panel";
 import {
   compartirEnvioVidaLey,
@@ -309,12 +310,16 @@ export function FichaVidaLey({
     <div className="space-y-4">
       <section className={`${panelCardClass} space-y-3 p-5`}>
         <div>
-          <p className="text-sm font-medium">Trámite para la aseguradora</p>
-          <p className="text-sm text-muted-foreground">
-            {canWrite
-              ? `Se genera el Word con los datos de ${trabajador.persona.nombres} y la empresa. El grupo de constancia y factura se crea al subir el documento.`
-              : "Consulta del trámite de este trabajador."}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-sm font-medium">Trámite para la aseguradora</p>
+            <AyudaIcono
+              texto={
+                canWrite
+                  ? `Se genera el Word con los datos de ${trabajador.persona.nombres} y la empresa. El grupo de constancia y factura se crea al subir el documento.`
+                  : "Consulta del trámite de este trabajador."
+              }
+            />
+          </div>
         </div>
         {canWrite ? (
           <Button type="button" disabled={ocupado} onClick={() => void onGenerar()}>
@@ -396,10 +401,10 @@ export function FichaVidaLey({
       </section>
       <section className="space-y-4">
         <div className={`${panelCardClass} space-y-1 p-5`}>
-          <p className="text-sm font-medium">Respuesta de la aseguradora</p>
-          <p className="text-sm text-muted-foreground">
-            El grupo se crea al subir la constancia o la factura. Quienes se marcan en esa subida lo comparten. El certificado es solo de este trabajador.
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-sm font-medium">Respuesta de la aseguradora</p>
+            <AyudaIcono texto="El grupo se crea al subir la constancia o la factura. Quienes se marcan en esa subida lo comparten. El certificado es solo de este trabajador." />
+          </div>
         </div>
         {canWrite && enviosExistentes.length > 0 && !lote?.constancia_storage_path && !lote?.factura_storage_path ? (
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/50">
@@ -551,12 +556,16 @@ export function FichaVidaLey({
       </section>
       <section className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-800 dark:bg-emerald-950/40">
         <div className="space-y-1">
-          <p className="text-sm font-medium">Comprobante de envío de la empresa</p>
-          <p className="text-sm text-muted-foreground">
-            {canWrite
-              ? "Hay un solo comprobante para la empresa. Indique cuántos trabajadores abarca. Al sustituirlo, el archivo anterior se reemplaza."
-              : "Comprobante de envío de la empresa, en consulta."}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-sm font-medium">Comprobante de envío de la empresa</p>
+            <AyudaIcono
+              texto={
+                canWrite
+                  ? "Hay un solo comprobante para la empresa. Indique cuántos trabajadores abarca. Al sustituirlo, el archivo anterior se reemplaza."
+                  : "Comprobante de envío de la empresa, en consulta."
+              }
+            />
+          </div>
           {!canWrite && cantidadComprobante != null ? (
             <p className="text-sm text-foreground">Abarca {cantidadComprobante} trabajadores.</p>
           ) : null}
@@ -749,9 +758,9 @@ function ArchivoCompartidoVidaLey({
 
   return (
     <div className="space-y-3">
-      <div>
+      <div className="flex items-center gap-1.5">
         <h3 className="text-sm font-medium text-foreground">{titulo}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{ayuda}</p>
+        <AyudaIcono texto={ayuda} />
       </div>
       <MarcoPrevisualizacion titulo={titulo} storagePath={archivoVista ? null : storagePath} file={archivoVista}>
       {storagePath ? (

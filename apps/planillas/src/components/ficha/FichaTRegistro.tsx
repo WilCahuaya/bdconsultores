@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { panelCardClass } from "@inventario/ui/panel";
 import {
   addTRegistro,
@@ -168,10 +169,9 @@ export function FichaTRegistro({
           resumen="Abrir al copiar en SUNAT. Enlace, datos, DNI y ficha."
           defaultOpen={false}
         >
-          <p className="text-sm text-muted-foreground">
-            Planillas no entra sola. Abra SUNAT, copie estos datos y péguelos en el alta. La remuneración bruta es la
-            remuneración más S/ {ASIGNACION_FAMILIAR_SOLES} si tiene asignación familiar.
-          </p>
+          <AyudaIcono
+            texto={`Planillas no entra sola. Abra SUNAT, copie estos datos y péguelos en el alta. La remuneración bruta es la remuneración más S/ ${ASIGNACION_FAMILIAR_SOLES} si tiene asignación familiar.`}
+          />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <section className="space-y-4">
               <a

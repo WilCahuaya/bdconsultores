@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@inventario/ui";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { guardarFeriadosMes, listarFeriadosMes } from "@/lib/actions/asistencias";
 import { diaSemanaDeIso, diasIsoDelMes, etiquetaDia } from "@/lib/horario-asistencia";
 import type { DiaSemana } from "@/lib/horario-laboral";
@@ -96,17 +97,15 @@ export function FeriadosMesPicker({
       {compact ? (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <p className="text-sm font-medium">Feriados</p>
-          <p className="text-xs text-muted-foreground">
-            En el Excel se escribe Feriado y esas horas no se acumulan.
-          </p>
+          <AyudaIcono texto="En el Excel se escribe Feriado y esas horas no se acumulan." />
           <p className="text-xs text-muted-foreground">{resumen}</p>
         </div>
       ) : (
         <div>
-          <p className="text-sm font-medium">Feriados</p>
-          <p className="text-sm text-muted-foreground">
-            Elija uno o más días del mes. En el Excel se escribe Feriado y esas horas no se acumulan.
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-sm font-medium">Feriados</p>
+            <AyudaIcono texto="Elija uno o más días del mes. En el Excel se escribe Feriado y esas horas no se acumulan." />
+          </div>
         </div>
       )}
       <div className={compact ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1.5"} role="group" aria-label="Días feriados del mes">

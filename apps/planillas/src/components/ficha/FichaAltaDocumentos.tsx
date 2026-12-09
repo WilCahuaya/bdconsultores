@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { OpcionSepararPaginas, useSepararPaginas } from "@/components/ficha/OpcionSepararPaginas";
 import { panelCardClass } from "@inventario/ui/panel";
 import type { TipoPension } from "@inventario/types";
@@ -149,7 +150,17 @@ export function CapturaDesplegable({
           <path d="m6 9 6 6 6-6" />
         </svg>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{titulo}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-sm font-medium">{titulo}</p>
+            <span
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              <AyudaIcono texto={hint} />
+            </span>
+          </div>
           {alerta ? (
             <AlertaFaltaDocumento nombre={alertaNombre} />
           ) : (
@@ -168,10 +179,7 @@ export function CapturaDesplegable({
         ) : null}
       </summary>
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">{hint}</p>
-          {datos}
-        </div>
+        <div className="space-y-4">{datos}</div>
         <div className="lg:sticky lg:top-4">{preview}</div>
       </div>
     </details>

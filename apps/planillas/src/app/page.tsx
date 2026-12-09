@@ -12,6 +12,7 @@ import {
 import { listEntidadesPlanillas } from "@/lib/actions/entidades";
 import { listFilasPendientesTrabajadores } from "@/lib/actions/pendientes";
 import { ImportarTrabajadoresButton } from "@/components/ImportarTrabajadoresButton";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { TrabajadoresPendientesTabla } from "@/components/TrabajadoresPendientesTabla";
 
 export default async function PlanillasHomePage({
@@ -39,6 +40,7 @@ export default async function PlanillasHomePage({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-primary sm:text-2xl">Trabajadores</h1>
+              <AyudaIcono texto="El nombre abre la ficha. Cada pastilla abre ese pendiente." />
               {entidades.length > 0 ? (
                 <>
                   <span className="text-muted-foreground" aria-hidden>
@@ -54,9 +56,7 @@ export default async function PlanillasHomePage({
                 </>
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Hola, {profile.nombre}. El nombre abre la ficha. Cada pastilla abre ese pendiente.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Hola, {profile.nombre}.</p>
           </div>
           {entidades.length === 0 ? (
             <div className="flex flex-wrap gap-2">

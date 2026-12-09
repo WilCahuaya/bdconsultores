@@ -13,6 +13,7 @@ import {
   type SolicitudRegistroVista,
 } from "@/lib/actions/solicitudes-registro";
 import { DOCUMENTO_ACCEPT, nombreDescargaDocumento } from "@/lib/documento-storage";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { nombreBaseSolicitudRegistro } from "@/lib/nombre-archivo";
 import { formatFechaPlanilla } from "@/lib/planillas-labels";
 import { getSignedDocumentoUrl } from "@/lib/storage-url";
@@ -194,10 +195,10 @@ export function SolicitudRegistroContrato({
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-sm font-medium text-foreground">Solicitud de registro de contratos</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          También valida el contrato. Si el documento incluye a varias personas, súbalo una vez y márquelas: cada una lo ve en su contrato.
-        </p>
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-medium text-foreground">Solicitud de registro de contratos</h3>
+          <AyudaIcono texto="También valida el contrato. Si el documento incluye a varias personas, súbalo una vez y márquelas: cada una lo ve en su contrato." />
+        </div>
       </div>
       <MarcoPrevisualizacion
         sinBotonDescarga
@@ -305,9 +306,7 @@ export function SolicitudRegistroContrato({
             />
             {paraAgregar.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  Este contrato queda incluido. Solo aparecen versiones libres (sin solicitud o con fecha fin vencida).
-                </p>
+                <AyudaIcono texto="Este contrato queda incluido. Solo aparecen versiones libres (sin solicitud o con fecha fin vencida)." />
                 <ListaTrabajadores items={paraAgregar} marcados={marcados} disabled={pending !== null} onToggle={toggle} />
               </div>
             ) : null}

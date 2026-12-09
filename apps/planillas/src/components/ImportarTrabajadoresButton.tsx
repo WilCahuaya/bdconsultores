@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Dialog, FileInput } from "@inventario/ui";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import {
   importarTrabajadores,
   previsualizarImportacionTrabajadores,
@@ -93,6 +94,10 @@ export function ImportarTrabajadoresButton({ entidadId }: { entidadId: string })
         className="max-w-3xl"
       >
         <div className="space-y-4">
+          <AyudaIcono
+            label="Columnas del Excel"
+            texto="Ítem, Cargo, CENTRO, DNI, Nombre completo, ingreso, tiempo, remuneración, horario y Vida Ley. Una fila por trabajador actual de esta empresa."
+          />
           <FileInput
             id="importar-trabajadores"
             accept=".xlsx,.xls,.csv"
@@ -100,7 +105,6 @@ export function ImportarTrabajadoresButton({ entidadId }: { entidadId: string })
             disabled={cargando}
             buttonLabel="Elegir Excel"
             emptyLabel="Ningún archivo"
-            hint="Ítem, Cargo, CENTRO, DNI, Nombre completo, ingreso, tiempo, remuneración, horario y Vida Ley."
             onFileChange={(siguiente) => {
               void previsualizar(siguiente);
             }}

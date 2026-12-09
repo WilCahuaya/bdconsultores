@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { panelCardClass } from "@inventario/ui/panel";
 import { asegurarDocumentoAsistenciaMes } from "@/lib/actions/asistencias";
 import { setDocumentoArchivo, type DocumentoRow } from "@/lib/actions/ficha";
@@ -265,11 +266,13 @@ export function FichaAsistencia({
       <section className={`${panelCardClass} space-y-2 p-3`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="text-sm font-medium">Asistencia del mes</p>
-          <p className="text-xs text-muted-foreground">
-            {canWrite
-              ? "Descargue el Excel y, cuando lo devuelvan firmado, súbalo abajo."
-              : "Consulta del horario y del PDF firmado de este mes."}
-          </p>
+          <AyudaIcono
+            texto={
+              canWrite
+                ? "Descargue el Excel y, cuando lo devuelvan firmado, súbalo abajo."
+                : "Consulta del horario y del PDF firmado de este mes."
+            }
+          />
           <Button type="button" size="sm" className="h-8 sm:ml-auto" disabled={pending} onClick={() => void onDescargar()}>
             {pending ? "Preparando…" : `Descargar Excel · ${etiquetaMesAsistencia(mes)}`}
           </Button>
@@ -396,9 +399,7 @@ export function FichaAsistencia({
             <div className="space-y-1">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <p className="text-sm font-medium">Observación · {etiquetaMesAsistencia(mes)}</p>
-                <p className="text-xs text-muted-foreground">
-                  Anote si falta firma, está de vacaciones u otra novedad.
-                </p>
+                <AyudaIcono texto="Anote si falta firma, está de vacaciones u otra novedad." />
                 <p className="text-xs text-muted-foreground">
                   {documento?.storage_path ? (
                     <span className="font-medium text-emerald-700">PDF firmado: subido.</span>

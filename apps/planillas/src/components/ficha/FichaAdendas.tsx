@@ -413,12 +413,11 @@ function FormAdenda({
   );
 
   return (
-    <FormSection
-      title={titulo}
-      hint={`Vigente hoy: ${trabajador.cargo ?? "sin cargo"} · sueldo ${formatRemuneracion(trabajador.remuneracion)} · ${
-        trabajador.jornada ? JORNADA_LABEL[trabajador.jornada] : "sin jornada"
-      }.`}
-    >
+    <FormSection title={titulo}>
+      <p className="text-sm text-muted-foreground">
+        Vigente hoy: {trabajador.cargo ?? "sin cargo"} · sueldo {formatRemuneracion(trabajador.remuneracion)} ·{" "}
+        {trabajador.jornada ? JORNADA_LABEL[trabajador.jornada] : "sin jornada"}.
+      </p>
       <SelectField
         label="Qué modifica"
         name="tipo"

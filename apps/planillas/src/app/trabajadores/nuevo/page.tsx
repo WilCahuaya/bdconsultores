@@ -5,6 +5,7 @@ import { PlanillasShell } from "@/components/PlanillasShell";
 import { NuevoTrabajadorForm } from "@/components/NuevoTrabajadorForm";
 import { puedeCrearEntidad, puedeCrearTrabajador, requirePlanillasProfile } from "@/lib/auth/access";
 import { listEntidadesPlanillas } from "@/lib/actions/entidades";
+import { AyudaIcono } from "@/components/AyudaIcono";
 
 export default async function NuevoTrabajadorPage({
   searchParams,
@@ -27,12 +28,16 @@ export default async function NuevoTrabajadorPage({
           <Link href={defaultEntidadId ? `/?entidadId=${defaultEntidadId}` : "/"} className="text-sm text-primary hover:underline">
             ← Trabajadores
           </Link>
-          <h1 className="mt-2 text-xl font-bold text-primary sm:text-2xl">Nuevo trabajador</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {esUsuarioEntidad(profile.rol)
-              ? "Empiece por el DNI. El alta (documentos, persona, puesto y contrato) continúa en Contratos. El estudio validará el alta."
-              : "Empiece por el DNI. El alta (documentos, persona, puesto y contrato) continúa en Contratos."}
-          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <h1 className="text-xl font-bold text-primary sm:text-2xl">Nuevo trabajador</h1>
+            <AyudaIcono
+              texto={
+                esUsuarioEntidad(profile.rol)
+                  ? "Empiece por el DNI. El alta (documentos, persona, puesto y contrato) continúa en Contratos. El estudio validará el alta."
+                  : "Empiece por el DNI. El alta (documentos, persona, puesto y contrato) continúa en Contratos."
+              }
+            />
+          </div>
         </div>
         {entidades.length === 0 ? (
           <p className="text-sm text-muted-foreground">

@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { FechaDdMmYyyyInput, useToast } from "@inventario/ui";
 import { panelCardClass } from "@inventario/ui/panel";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { formatFechaInputDDMMYYYY, formatFechaISOToDDMMYYYY } from "@inventario/types";
 
 const fieldClass =
@@ -201,9 +202,9 @@ export function FormSection({
 }) {
   return (
     <section className={`${panelCardClass} space-y-4 p-5`}>
-      <div>
+      <div className="flex items-center gap-1.5">
         <h2 className="text-sm font-medium text-foreground">{title}</h2>
-        {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+        {hint ? <AyudaIcono texto={hint} /> : null}
       </div>
       {children}
     </section>

@@ -9,6 +9,7 @@ import { listEntidadesPlanillas } from "@/lib/actions/entidades";
 import { listControlEmpresa } from "@/lib/actions/pendientes";
 import { hrefPasoTrabajador } from "@/lib/flujo-ficha";
 import { formatNumeroTrabajador, type PendienteItem } from "@/lib/planillas-labels";
+import { AyudaIcono } from "@/components/AyudaIcono";
 
 function ApartadoTabla({
   items,
@@ -85,11 +86,10 @@ export default async function PendientesPage({
     <PlanillasShell profile={profile} entidadId={selectedId || undefined}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-xl font-bold text-primary sm:text-2xl">Pendientes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tablero de los cuatro procesos: contratos, Vida Ley, asistencias y vacaciones. El detalle se trabaja en
-            cada apartado.
-          </p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold text-primary sm:text-2xl">Pendientes</h1>
+            <AyudaIcono texto="Tablero de los cuatro procesos: contratos, Vida Ley, asistencias y vacaciones. El detalle se trabaja en cada apartado." />
+          </div>
         </div>
 
         {entidades.length === 0 ? (

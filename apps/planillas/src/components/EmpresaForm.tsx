@@ -6,6 +6,7 @@ import { Button, useToast } from "@inventario/ui";
 import { NUMERO_INTERNO_INPUT_PATTERN, PE_CODIGO_INPUT_PATTERN, type Entidad } from "@inventario/types";
 import { consultarDni, consultarRuc, createEntidadPlanillas, updateEntidadPlanillas } from "@/lib/actions/entidades";
 import { Field, FormSection } from "@/components/fields";
+import { AyudaIcono } from "@/components/AyudaIcono";
 
 export function EmpresaForm({ entidad }: { entidad?: Entidad }) {
   const router = useRouter();
@@ -104,9 +105,7 @@ export function EmpresaForm({ entidad }: { entidad?: Entidad }) {
               pattern={NUMERO_INTERNO_INPUT_PATTERN}
               title="Solo dígitos y puntos, por ejemplo 7 o 11.1"
             />
-            <p className="text-xs text-muted-foreground">
-              Enumeración manual. Ejemplos: 7, 11.1. Debe ser única.
-            </p>
+            <AyudaIcono texto="Enumeración manual. Ejemplos: 7, 11.1. Debe ser única." label="Número de proyecto" />
           </div>
           <div className="space-y-1.5">
             <Field
@@ -118,9 +117,7 @@ export function EmpresaForm({ entidad }: { entidad?: Entidad }) {
               pattern={PE_CODIGO_INPUT_PATTERN}
               title="Ejemplo: PE356"
             />
-            <p className="text-xs text-muted-foreground">
-              Código del proyecto. Debe ser único.
-            </p>
+            <AyudaIcono texto="Código del proyecto. Debe ser único." label="Código del proyecto" />
           </div>
           <div className="space-y-1.5">
             <Field
@@ -163,9 +160,9 @@ export function EmpresaForm({ entidad }: { entidad?: Entidad }) {
             defaultChecked={entidad ? entidad.usa_inventarios !== false : false}
           />
           <span>
-            También usa Inventarios
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              Si no lo marca, la empresa no aparece en el módulo de activos.
+            <span className="inline-flex items-center gap-1.5">
+              También usa Inventarios
+              <AyudaIcono texto="Si no lo marca, la empresa no aparece en el módulo de activos." />
             </span>
           </span>
         </label>

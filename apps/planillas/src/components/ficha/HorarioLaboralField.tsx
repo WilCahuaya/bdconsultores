@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@inventario/ui";
 import { fieldClass } from "@/components/fields";
+import { AyudaIcono } from "@/components/AyudaIcono";
 import { HorarioContratoVista } from "@/components/ficha/HorarioContratoVista";
 import {
   DIA_LABEL,
@@ -151,10 +152,10 @@ function HorarioCompletoEditor({
   const horas = horasEfectivasCompleto(value);
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium text-foreground">Horario</p>
-      <p className="text-xs text-muted-foreground">
-        En tiempo completo el contrato lo redacta en un párrafo: días, entrada, salida y refrigerio.
-      </p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-sm font-medium text-foreground">Horario</p>
+        <AyudaIcono texto="En tiempo completo el contrato lo redacta en un párrafo: días, entrada, salida y refrigerio." />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <DiaSelect
           label="Desde el"
@@ -212,10 +213,10 @@ function HorarioParcialEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium text-foreground">Horario</p>
-      <p className="text-xs text-muted-foreground">
-        Si hay mañana y tarde, el hueco se redacta como horario de refrigerio. El tope semanal sale en la cláusula.
-      </p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-sm font-medium text-foreground">Horario</p>
+        <AyudaIcono texto="Si hay mañana y tarde, el hueco se redacta como horario de refrigerio. El tope semanal sale en la cláusula." />
+      </div>
       {value.bloques.map((bloque, index) => {
         const porDia = horasEfectivasBloque(bloque);
         return (
