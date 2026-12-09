@@ -95,24 +95,26 @@ export function FichaDocumentos({
       label: TIPO_DOCUMENTO_LABEL[value],
     }),
   );
+  const textoAyuda =
+    hint ?? "Un archivo por documento (se puede reemplazar). PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB.";
 
   return (
     <div className="space-y-4">
-      <AyudaIcono
-        label="Cómo subir documentos"
-        texto={hint ?? "Un archivo por documento (se puede reemplazar). PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."}
-      />
       <ul className={`${panelCardClass} divide-y p-0`}>
         {visibles.length === 0 ? (
-          <li className="px-4 py-6 text-sm text-muted-foreground">Aún no hay documentos en este paso.</li>
+          <li className="flex items-center gap-1.5 px-4 py-6 text-sm text-muted-foreground">
+            <span>Aún no hay documentos en este paso.</span>
+            <AyudaIcono label="Cómo subir documentos" texto={textoAyuda} />
+          </li>
         ) : (
-          visibles.map((d) => (
+          visibles.map((d, index) => (
             <DocumentoItem
               key={d.id}
               relacionId={relacionId}
               documento={d}
               canWrite={canWrite}
               disabled={pending}
+              ayuda={index === 0 ? textoAyuda : undefined}
               descarga={descarga}
               onUpload={async (file) => {
                 setPending(true);
@@ -204,6 +206,7 @@ function DocumentoItem({
   documento,
   canWrite,
   disabled,
+  ayuda,
   descarga,
   onUpload,
 }: {
@@ -211,6 +214,7 @@ function DocumentoItem({
   documento: DocumentoRow;
   canWrite: boolean;
   disabled: boolean;
+  ayuda?: string;
   descarga?: {
     numero: number | null;
     nombres: string;
@@ -260,7 +264,10 @@ function DocumentoItem({
   return (
     <li className="space-y-2 px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium">{TIPO_DOCUMENTO_LABEL[documento.tipo]}</span>
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          {TIPO_DOCUMENTO_LABEL[documento.tipo]}
+          {ayuda ? <AyudaIcono label="Cómo subir documentos" texto={ayuda} /> : null}
+        </span>
         <span className="text-muted-foreground">{ESTADO_DOCUMENTO_LABEL[documento.estado]}</span>
       </div>
       {documento.observaciones ? (

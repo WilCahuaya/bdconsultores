@@ -159,6 +159,7 @@ export function SelectField({
   allowEmpty,
   value,
   onChange,
+  ayuda,
 }: {
   label: string;
   name: string;
@@ -169,10 +170,14 @@ export function SelectField({
   allowEmpty?: boolean;
   value?: string;
   onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
+  ayuda?: string;
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+        {label}
+        {ayuda ? <AyudaIcono texto={ayuda} /> : null}
+      </span>
       <select
         className={fieldClass}
         name={name}

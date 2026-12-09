@@ -485,15 +485,13 @@ function CapturaFicha({
               value={recibe}
               allowEmpty
               disabled={!canWrite}
+              ayuda={`Puede subir el sustento en Asignación familiar sin registrar hijos. Si los registra, los S/ ${ASIGNACION_FAMILIAR_SOLES.toFixed(2)} quedan solo cuando al menos uno corresponde.`}
               options={[
                 { value: "si", label: `Sí · S/ ${ASIGNACION_FAMILIAR_SOLES.toFixed(2)}` },
                 { value: "no", label: "No" },
               ]}
               onChange={(event) => setRecibe(event.target.value)}
             />
-            <p className="text-xs text-muted-foreground sm:col-span-2">
-              Puede subir el sustento en Asignación familiar sin registrar hijos. Si los registra, los S/ {ASIGNACION_FAMILIAR_SOLES.toFixed(2)} quedan solo cuando al menos uno corresponde.
-            </p>
           </div>
           {canWrite ? (
             <Button type="button" disabled={pending} onClick={() => void guardar()}>
