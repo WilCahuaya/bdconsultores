@@ -842,7 +842,7 @@ export function FichaContratos({
         }}
         title="Validar contrato"
         description="¿Está seguro de que desea validar? Revise el resumen antes de continuar. El proceso del contrato terminará."
-        className="max-w-2xl"
+        className="!w-[90vw] !max-w-[90vw] md:!w-[75vw] md:!max-w-[75vw]"
         confirmLabel="Sí, validar"
         pending={pending === "confirmar"}
         onConfirm={() => {
