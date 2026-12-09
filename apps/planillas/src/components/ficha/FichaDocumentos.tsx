@@ -263,21 +263,26 @@ function DocumentoItem({
 
   return (
     <li className="space-y-2 px-4 py-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          {TIPO_DOCUMENTO_LABEL[documento.tipo]}
-          {ayuda ? <AyudaIcono label="Cómo subir documentos" texto={ayuda} /> : null}
-        </span>
-        <span className="text-muted-foreground">{ESTADO_DOCUMENTO_LABEL[documento.estado]}</span>
-      </div>
-      {documento.observaciones ? (
-        <p className="text-muted-foreground">{documento.observaciones}</p>
-      ) : null}
       <MarcoPrevisualizacion
         titulo={TIPO_DOCUMENTO_LABEL[documento.tipo]}
         storagePath={archivoPendiente ? null : documento.storage_path}
         file={paginas.vista}
         sinBotonDescarga
+        barra={(acciones) => (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="inline-flex min-w-0 items-center gap-x-2">
+              <span className="font-medium">{TIPO_DOCUMENTO_LABEL[documento.tipo]}</span>
+              {ayuda ? <AyudaIcono label="Cómo subir documentos" texto={ayuda} /> : null}
+              {documento.observaciones ? (
+                <span className="text-muted-foreground">{documento.observaciones}</span>
+              ) : null}
+            </span>
+            <span className="inline-flex flex-wrap items-center justify-end gap-2">
+              {acciones}
+              <span className="text-muted-foreground">{ESTADO_DOCUMENTO_LABEL[documento.estado]}</span>
+            </span>
+          </div>
+        )}
       >
       <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">

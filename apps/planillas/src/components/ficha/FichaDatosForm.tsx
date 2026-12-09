@@ -177,6 +177,7 @@ export function FichaPuestoForm({
       storagePath={firmadoVigente?.path ?? null}
       nombreDescarga={firmadoVigente ? nombreContratoArchivo(trabajador, vigente) : null}
     >
+    {(acciones) => (
     <div className="space-y-4">
       {cesada ? (
         <div className="space-y-1 text-sm text-muted-foreground">
@@ -201,6 +202,7 @@ export function FichaPuestoForm({
         <FormSection
           title="Puesto en esta empresa"
           hint="Cargo, horario y jornada salen del último contrato o solicitud firmado. La fecha de ingreso sale del primero (y es la misma del alta T-Registro); si todavía no hay uno, escríbala aquí."
+          actions={acciones}
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
@@ -283,6 +285,7 @@ export function FichaPuestoForm({
         )}
       </form>
     </div>
+    )}
     </MarcoPrevisualizacion>
   );
 }

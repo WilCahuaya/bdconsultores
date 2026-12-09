@@ -171,38 +171,46 @@ export function MarcoPrevisualizacion({
   children,
   nombreDescarga,
   sinBotonDescarga = false,
+  barra,
 }: {
   titulo: string;
   storagePath: string | null | undefined;
   file?: File | null;
-  children: ReactNode;
+  children: ReactNode | ((acciones: ReactNode) => ReactNode);
   nombreDescarga?: string | null;
   sinBotonDescarga?: boolean;
+  barra?: (acciones: ReactNode) => ReactNode;
 }) {
   const [marca, setMarca] = useState(0);
   const { hayArchivo, visible, setVisible, vista } = useVistaDocumento(titulo, storagePath, file, undefined, undefined, marca);
   const puedeGirar = Boolean(storagePath) && !file && archivoEsPdf(null, storagePath ?? null);
+  const acciones = hayArchivo ? (
+    <>
+      {storagePath && !sinBotonDescarga ? (
+        <BotonDescargarDocumento titulo={titulo} storagePath={storagePath} nombreDescarga={nombreDescarga} />
+      ) : null}
+      {puedeGirar && storagePath ? (
+        <BotonesGirarPdf storagePath={storagePath} onGuardado={() => setMarca((valor) => valor + 1)} />
+      ) : null}
+      <BotonPrevisualizacion visible={visible} onClick={() => setVisible((valor) => !valor)} />
+    </>
+  ) : null;
+  const contenido = typeof children === "function" ? children(acciones) : children;
 
   return (
     <div className="space-y-3">
-      {hayArchivo ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {storagePath && !sinBotonDescarga ? (
-            <BotonDescargarDocumento titulo={titulo} storagePath={storagePath} nombreDescarga={nombreDescarga} />
-          ) : null}
-          {puedeGirar && storagePath ? (
-            <BotonesGirarPdf storagePath={storagePath} onGuardado={() => setMarca((valor) => valor + 1)} />
-          ) : null}
-          <BotonPrevisualizacion visible={visible} onClick={() => setVisible((valor) => !valor)} />
-        </div>
+      {barra ? (
+        barra(acciones)
+      ) : typeof children === "function" ? null : acciones ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">{acciones}</div>
       ) : null}
       {vista ? (
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <div className="space-y-3">{children}</div>
+          <div className="space-y-3">{contenido}</div>
           <div className="lg:sticky lg:top-4">{vista}</div>
         </div>
       ) : (
-        children
+        contenido
       )}
     </div>
   );

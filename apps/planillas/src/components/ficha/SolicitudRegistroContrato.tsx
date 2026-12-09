@@ -194,17 +194,20 @@ export function SolicitudRegistroContrato({
 
   return (
     <div className="space-y-3">
-      <div>
-        <div className="flex items-center gap-1.5">
-          <h3 className="text-sm font-medium text-foreground">Solicitud de registro de contratos</h3>
-          <AyudaIcono texto="También valida el contrato. Si el documento incluye a varias personas, súbalo una vez y márquelas: cada una lo ve en su contrato." />
-        </div>
-      </div>
       <MarcoPrevisualizacion
         sinBotonDescarga
         titulo="Solicitud de registro de contratos"
         storagePath={reemplazo || archivo ? null : solicitud?.storage_path}
         file={reemplazo ?? archivo}
+        barra={(acciones) => (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h3 className="text-sm font-medium text-foreground">Solicitud de registro de contratos</h3>
+              <AyudaIcono texto="También valida el contrato. Si el documento incluye a varias personas, súbalo una vez y márquelas: cada una lo ve en su contrato." />
+            </div>
+            {acciones ? <span className="inline-flex flex-wrap items-center justify-end gap-2">{acciones}</span> : null}
+          </div>
+        )}
       >
       {solicitud?.storage_path ? (
         <div className="space-y-3">

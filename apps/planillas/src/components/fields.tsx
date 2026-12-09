@@ -199,17 +199,22 @@ export function SelectField({
 export function FormSection({
   title,
   hint,
+  actions,
   children,
 }: {
   title: string;
   hint?: string;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className={`${panelCardClass} space-y-4 p-5`}>
-      <div className="flex items-center gap-1.5">
-        <h2 className="text-sm font-medium text-foreground">{title}</h2>
-        {hint ? <AyudaIcono texto={hint} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-medium text-foreground">{title}</h2>
+          {hint ? <AyudaIcono texto={hint} /> : null}
+        </div>
+        {actions}
       </div>
       {children}
     </section>

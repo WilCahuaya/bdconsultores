@@ -11,7 +11,6 @@ import { FichaPersonaForm, FichaPuestoForm } from "@/components/ficha/FichaDatos
 import { FichaContratos } from "@/components/ficha/FichaContratos";
 import { FichaAdendas } from "@/components/ficha/FichaAdendas";
 import { GenerarDocumentosProvider } from "@/components/ficha/GenerarDocumentos";
-import { ApartadoDesplegable } from "@/components/ficha/ApartadoDesplegable";
 import { FichaPensiones } from "@/components/ficha/FichaPensiones";
 import { FichaTRegistro } from "@/components/ficha/FichaTRegistro";
 import { AceptarAltaButton } from "@/components/ficha/AceptarAltaButton";
@@ -231,32 +230,15 @@ export default async function ContratoProcesoPage({
                 ? "Sistema de pensión: ONP. El estudio registra el alta en T-Registro aquí, en Contratos."
                 : "El estudio da de alta AFP y T-Registro aquí, en Contratos. Después se registra el alta en T-Registro."}
             </p>
-            <ApartadoDesplegable
-              titulo={pension?.tipo === "ONP" ? "ONP" : "AFP"}
-              pendiente={!pensionAltaLista({ pension }) || (pension?.tipo === "AFP" && !pension.cuspp?.trim())}
-              defaultOpen={!pensionAltaLista({ pension }) || (pension?.tipo === "AFP" && !pension.cuspp?.trim())}
-              resumen={
-                !pension?.tipo
-                  ? "Pendiente: aún no se marcó AFP u ONP en Documentos."
-                  : pension.tipo === "ONP"
-                    ? "ONP"
-                    : pensionAltaLista({ pension })
-                      ? `Listo · ${pension.afp_nombre?.trim() || "AFP"}${
-                          pension.cuspp?.trim() ? ` · ${pension.cuspp.trim()}` : ". Falta CUSPP"
-                        }.`
-                      : "Pendiente: indique el nombre de AFP. El CUSPP puede llegar después."
-              }
-            >
-              <FichaPensiones
-                relacionId={params.relacionId}
-                pension={pension}
-                trabajador={trabajador}
-                entidad={entidad}
-                documentoPension={documentos.find((d) => d.tipo === "PENSIONES_FIRMADO") ?? null}
-                documentoTramiteAfp={documentos.find((d) => d.tipo === "TRAMITE_AFP") ?? null}
-                canWrite={esEstudio && !fichaCesada}
-              />
-            </ApartadoDesplegable>
+            <FichaPensiones
+              relacionId={params.relacionId}
+              pension={pension}
+              trabajador={trabajador}
+              entidad={entidad}
+              documentoPension={documentos.find((d) => d.tipo === "PENSIONES_FIRMADO") ?? null}
+              documentoTramiteAfp={documentos.find((d) => d.tipo === "TRAMITE_AFP") ?? null}
+              canWrite={esEstudio && !fichaCesada}
+            />
             <FichaTRegistro
               relacionId={params.relacionId}
               items={tRegistro}

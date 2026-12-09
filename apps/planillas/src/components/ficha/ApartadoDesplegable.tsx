@@ -9,6 +9,7 @@ export function ApartadoDesplegable({
   pendiente = false,
   defaultOpen = false,
   variante = "panel",
+  accion,
   children,
 }: {
   titulo: string;
@@ -17,11 +18,14 @@ export function ApartadoDesplegable({
   defaultOpen?: boolean;
   /** `interno`: sin tarjeta, para anidar (p. ej. datos a copiar). */
   variante?: "panel" | "interno";
+  /** Control a la derecha del título. Su clic no abre ni cierra el apartado. */
+  accion?: ReactNode;
   children: ReactNode;
 }) {
   const detailsRef = useRef<HTMLDetailsElement | null>(null);
   const abiertoAlInicio = useRef(defaultOpen);
   const inicioAplicado = useRef(false);
+  const clicEnAccion = useRef(false);
   const asignarDetails = useCallback((node: HTMLDetailsElement | null) => {
     detailsRef.current = node;
     if (!node || inicioAplicado.current) return;
@@ -30,9 +34,16 @@ export function ApartadoDesplegable({
   }, []);
 
   function alternar(event: MouseEvent<HTMLElement>) {
-    event.preventDefault();
     const details = detailsRef.current;
     if (!details) return;
+    // El modal se portaliza fuera del apartado; sus clics no deben cerrarlo ni cancelar enlaces.
+    if (!(event.target instanceof Node) || !details.contains(event.target)) return;
+    event.preventDefault();
+    const enAccion =
+      clicEnAccion.current ||
+      (event.target instanceof Element && Boolean(event.target.closest("[data-apartado-accion]")));
+    clicEnAccion.current = false;
+    if (enAccion) return;
     const scroller = details.closest("main");
     const top = scroller?.scrollTop ?? 0;
     details.open = !details.open;
@@ -81,6 +92,20 @@ export function ApartadoDesplegable({
             {resumen}
           </p>
         </div>
+        {accion ? (
+          <div
+            data-apartado-accion
+            className="ml-auto shrink-0 self-center"
+            onMouseDown={() => {
+              clicEnAccion.current = true;
+              window.setTimeout(() => {
+                clicEnAccion.current = false;
+              }, 400);
+            }}
+          >
+            {accion}
+          </div>
+        ) : null}
       </summary>
       <div className="mt-4 space-y-4 border-t border-border/60 pt-4">{children}</div>
     </details>

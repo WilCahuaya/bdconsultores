@@ -18,6 +18,8 @@ import {
 } from "@/lib/planillas-labels";
 import { Field, DateField, SelectField, FormSection } from "@/components/fields";
 import { ApartadoDesplegable } from "@/components/ficha/ApartadoDesplegable";
+import { BotonModalTramite } from "@/components/ficha/BotonModalTramite";
+import { pensionAltaLista } from "@/lib/flujo-ficha";
 import { DatoAlta } from "@/components/ficha/DatoAlta";
 import { DocumentoPrevisualizacion } from "@/components/ficha/DocumentoPrevisualizacion";
 import { EliminarDocumentoGuardado } from "@/components/ficha/ConfirmarEliminarArchivo";
@@ -78,6 +80,16 @@ export function FichaPensiones({
   const tipo = pension?.tipo ?? "";
   const esAfp = tipo === "AFP";
   const esOnp = tipo === "ONP";
+  const altaLista = pensionAltaLista({ pension });
+  const resumenPension = !tipo
+    ? "Pendiente: aún no se marcó AFP u ONP en Documentos."
+    : esOnp
+      ? "ONP"
+      : altaLista
+        ? `Listo · ${pension?.afp_nombre?.trim() || "AFP"}${
+            pension?.cuspp?.trim() ? ` · ${pension.cuspp.trim()}` : ". Falta CUSPP"
+          }.`
+        : "Pendiente: indique el nombre de AFP. El CUSPP puede llegar después.";
   const persona = trabajador.persona;
   const nombre = nombreCompleto(persona);
   const fechaInicioLabor = trabajador.fecha_ingreso ? formatFechaPlanilla(trabajador.fecha_ingreso) : "";
@@ -142,40 +154,16 @@ export function FichaPensiones({
   }
 
   return (
-    <div className="space-y-4">
-      {!documentoPension?.storage_path ? (
-        <p className="text-sm font-medium text-amber-900">Alerta: falta el documento de sistema de pensiones firmado.</p>
-      ) : null}
-      {esAfp ? null : (
-        <DocumentoPrevisualizacion
-          titulo={TIPO_DOCUMENTO_LABEL.PENSIONES_FIRMADO}
-          storagePath={documentoPension?.storage_path}
-          vacio="Súbalo en Documentos para verlo aquí."
-        />
-      )}
-
-      {!tipo ? (
-        <p className={`${panelCardClass} p-4 text-sm text-muted-foreground`}>
-          En Documentos aún no se marcó AFP u ONP. El estudio no puede continuar el sistema de pensión hasta que la
-          empresa lo indique.
-        </p>
-      ) : null}
-
-      {esOnp ? (
-        <section className={`${panelCardClass} space-y-2 p-5`}>
-          <p className="text-sm font-medium">Sistema de pensión</p>
-          <p className="text-sm">ONP</p>
-          <p className="text-sm text-muted-foreground">Puede seguir a T-Registro.</p>
-        </section>
-      ) : null}
-
-      {esAfp ? (
-        <>
-          <ApartadoDesplegable
-            variante="interno"
+    <ApartadoDesplegable
+      titulo={esOnp ? "ONP" : "AFP"}
+      pendiente={!altaLista || (esAfp && !pension?.cuspp?.trim())}
+      defaultOpen={!altaLista || (esAfp && !pension?.cuspp?.trim())}
+      resumen={resumenPension}
+      accion={
+        esAfp ? (
+          <BotonModalTramite
             titulo="Datos para tramitar AFP"
-            resumen="Abrir al copiar en AFPNet. Enlaces, datos y documento de pensiones firmado."
-            defaultOpen={false}
+            descripcion="Abrir al copiar en AFPNet. Enlaces, datos y documento de pensiones firmado."
           >
             <AyudaIcono texto="Abra AFPNet, copie el DNI y los datos de abajo y péguelos en el alta. El documento de alta es opcional. Puede guardar con el nombre de AFP. Si el CUSPP llega después, la ficha queda con la alerta Falta CUSPP." />
             <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -211,8 +199,38 @@ export function FichaPensiones({
                 vacio="Súbalo en Documentos para verlo aquí."
               />
             </div>
-          </ApartadoDesplegable>
+          </BotonModalTramite>
+        ) : null
+      }
+    >
+    <div className="space-y-4">
+      {!documentoPension?.storage_path ? (
+        <p className="text-sm font-medium text-amber-900">Alerta: falta el documento de sistema de pensiones firmado.</p>
+      ) : null}
+      {esAfp ? null : (
+        <DocumentoPrevisualizacion
+          titulo={TIPO_DOCUMENTO_LABEL.PENSIONES_FIRMADO}
+          storagePath={documentoPension?.storage_path}
+          vacio="Súbalo en Documentos para verlo aquí."
+        />
+      )}
 
+      {!tipo ? (
+        <p className={`${panelCardClass} p-4 text-sm text-muted-foreground`}>
+          En Documentos aún no se marcó AFP u ONP. El estudio no puede continuar el sistema de pensión hasta que la
+          empresa lo indique.
+        </p>
+      ) : null}
+
+      {esOnp ? (
+        <section className={`${panelCardClass} space-y-2 p-5`}>
+          <p className="text-sm font-medium">Sistema de pensión</p>
+          <p className="text-sm">ONP</p>
+          <p className="text-sm text-muted-foreground">Puede seguir a T-Registro.</p>
+        </section>
+      ) : null}
+
+      {esAfp ? (
           <form action={onSubmit} className="space-y-4">
             <DocumentoPrevisualizacion
               titulo={TIPO_DOCUMENTO_LABEL.TRAMITE_AFP}
@@ -287,9 +305,9 @@ export function FichaPensiones({
               }
             />
           </form>
-        </>
       ) : null}
 
     </div>
+    </ApartadoDesplegable>
   );
 }
