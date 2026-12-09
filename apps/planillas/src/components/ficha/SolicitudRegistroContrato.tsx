@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
 import { DocumentoFileInput } from "@/components/ficha/DocumentoFileInput";
+import { OpcionSepararPaginas, useSepararPaginas } from "@/components/ficha/OpcionSepararPaginas";
 import {
   desvincularSolicitudContrato,
   guardarArchivoSolicitud,
@@ -67,6 +68,7 @@ export function SolicitudRegistroContrato({
   const [pending, setPending] = useState<string | null>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [reemplazo, setReemplazo] = useState<File | null>(null);
+  const paginas = useSepararPaginas(reemplazo ?? archivo);
   const [nota, setNota] = useState("");
   const [elegidaId, setElegidaId] = useState("");
   const [marcados, setMarcados] = useState<string[]>([]);
@@ -117,9 +119,14 @@ export function SolicitudRegistroContrato({
       pushToast("Seleccione el archivo de la solicitud.", "error");
       return;
     }
+    const preparado = await paginas.archivoParaSubir();
+    if (preparado.error || !preparado.file) {
+      pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+      return;
+    }
     const solicitudId = crypto.randomUUID();
     setPending("crear");
-    const upload = await uploadSolicitudFile(entidadId, solicitudId, archivo, null);
+    const upload = await uploadSolicitudFile(entidadId, solicitudId, preparado.file, null);
     if (upload.error || !upload.path) {
       setPending(null);
       pushToast(upload.error ?? "No se pudo subir el archivo.", "error");
@@ -148,8 +155,13 @@ export function SolicitudRegistroContrato({
 
   async function onReemplazar() {
     if (!solicitud || !reemplazo) return;
+    const preparado = await paginas.archivoParaSubir();
+    if (preparado.error || !preparado.file) {
+      pushToast(preparado.error ?? "No se pudieron separar las páginas.", "error");
+      return;
+    }
     setPending("reemplazar");
-    const upload = await uploadSolicitudFile(entidadId, solicitud.id, reemplazo, solicitud.storage_path);
+    const upload = await uploadSolicitudFile(entidadId, solicitud.id, preparado.file, solicitud.storage_path);
     if (upload.error || !upload.path) {
       setPending(null);
       pushToast(upload.error ?? "No se pudo subir el archivo.", "error");
@@ -198,7 +210,7 @@ export function SolicitudRegistroContrato({
         sinBotonDescarga
         titulo="Solicitud de registro de contratos"
         storagePath={reemplazo || archivo ? null : solicitud?.storage_path}
-        file={reemplazo ?? archivo}
+        file={paginas.vista}
         barra={(acciones) => (
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="flex min-w-0 items-center gap-1.5">
@@ -238,12 +250,23 @@ export function SolicitudRegistroContrato({
                 disabled={pending !== null}
                 file={reemplazo}
                 buttonLabel={reemplazo ? "Cambiar archivo" : "Reemplazar archivo"}
-                emptyLabel="El reemplazo se ve en todos los contratos que comparten esta solicitud."
+                emptyLabel="El reemplazo se ve en todos los contratos que comparten esta solicitud. Si viene unido, puede separar las páginas."
                 onFileChange={setReemplazo}
               />
               {reemplazo ? (
-                <Button type="button" size="sm" disabled={pending !== null} onClick={() => void onReemplazar()}>
-                  {pending === "reemplazar" ? "Guardando…" : "Guardar reemplazo"}
+                <OpcionSepararPaginas
+                  file={reemplazo}
+                  varias={paginas.varias}
+                  separar={paginas.separar}
+                  onSeparar={paginas.cambiarSeparar}
+                  clave={paginas.clave}
+                  disabled={pending !== null}
+                  onEstado={paginas.setEstado}
+                />
+              ) : null}
+              {reemplazo ? (
+                <Button type="button" size="sm" disabled={pending !== null || paginas.bloqueado} onClick={() => void onReemplazar()}>
+                  {pending === "reemplazar" ? "Guardando…" : paginas.activo ? "Guardar páginas" : "Guardar reemplazo"}
                 </Button>
               ) : null}
             </div>
@@ -304,17 +327,28 @@ export function SolicitudRegistroContrato({
               disabled={pending !== null}
               file={archivo}
               buttonLabel={archivo ? "Cambiar archivo" : "Seleccionar PDF o imagen"}
-              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB."
+              emptyLabel="PDF, Word, Excel o imagen. Se guarda como PDF. Máximo 100 MB. Si viene unido, puede separar las páginas."
               onFileChange={setArchivo}
             />
+            {archivo ? (
+              <OpcionSepararPaginas
+                file={archivo}
+                varias={paginas.varias}
+                separar={paginas.separar}
+                onSeparar={paginas.cambiarSeparar}
+                clave={paginas.clave}
+                disabled={pending !== null}
+                onEstado={paginas.setEstado}
+              />
+            ) : null}
             {paraAgregar.length > 0 ? (
               <div className="space-y-2">
                 <AyudaIcono texto="Este contrato queda incluido. Solo aparecen versiones libres (sin solicitud o con fecha fin vencida)." />
                 <ListaTrabajadores items={paraAgregar} marcados={marcados} disabled={pending !== null} onToggle={toggle} />
               </div>
             ) : null}
-            <Button type="button" size="sm" disabled={pending !== null || !archivo} onClick={() => void onCrear()}>
-              {pending === "crear" ? "Subiendo…" : "Subir solicitud"}
+            <Button type="button" size="sm" disabled={pending !== null || !archivo || paginas.bloqueado} onClick={() => void onCrear()}>
+              {pending === "crear" ? "Subiendo…" : paginas.activo ? "Subir páginas" : "Subir solicitud"}
             </Button>
           </div>
         </div>
