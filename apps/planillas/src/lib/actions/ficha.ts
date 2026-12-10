@@ -1682,11 +1682,23 @@ export async function listTRegistro(relacionId: string): Promise<TRegistroRow[]>
   const db = await planillasDb();
   const { data, error } = await db
     .from("t_registro")
-    .select("id, tipo, realizado, fecha, observaciones")
+    .select("id, tipo, realizado, fecha, observaciones, created_at")
     .eq("relacion_id", relacionId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []) as TRegistroRow[];
+  const filas = (data ?? []) as (TRegistroRow & { created_at: string })[];
+  const queda = new Map<string, TRegistroRow & { created_at: string }>();
+  const sobrantes: string[] = [];
+  for (const fila of filas) {
+    if (queda.has(fila.tipo)) sobrantes.push(fila.id);
+    else queda.set(fila.tipo, fila);
+  }
+  if (sobrantes.length > 0) {
+    await db.from("t_registro").delete().in("id", sobrantes).eq("relacion_id", relacionId);
+  }
+  return [...queda.values()]
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    .map(({ created_at: _creado, ...fila }) => fila);
 }
 
 /** La fecha de alta T-Registro es la misma que ingreso / inicio del primer contrato validado. */
@@ -1732,14 +1744,43 @@ export async function addTRegistro(relacionId: string, formData: FormData): Prom
     fechaValue = fecha.value;
   }
 
-  const { error } = await db.from("t_registro").insert({
-    relacion_id: relacionId,
-    tipo,
-    realizado: formData.get("realizado") === "on",
-    fecha: fechaValue,
-    observaciones: String(formData.get("observaciones") ?? "").trim() || null,
-  });
-  if (error) return { error: error.message };
+  const observaciones = String(formData.get("observaciones") ?? "").trim() || null;
+  const realizado = formData.get("realizado") === "on";
+  const { data: existente, error: existenteError } = await db
+    .from("t_registro")
+    .select("id")
+    .eq("relacion_id", relacionId)
+    .eq("tipo", tipo)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (existenteError) return { error: existenteError.message };
+
+  const cambios = { realizado, fecha: fechaValue, observaciones };
+  if (existente) {
+    const { error } = await db
+      .from("t_registro")
+      .update(cambios)
+      .eq("id", existente.id)
+      .eq("relacion_id", relacionId);
+    if (error) return { error: error.message };
+  } else {
+    const { error } = await db.from("t_registro").insert({
+      relacion_id: relacionId,
+      tipo,
+      ...cambios,
+    });
+    if (error?.code === "23505") {
+      const { error: updateError } = await db
+        .from("t_registro")
+        .update(cambios)
+        .eq("relacion_id", relacionId)
+        .eq("tipo", tipo);
+      if (updateError) return { error: updateError.message };
+    } else if (error) {
+      return { error: error.message };
+    }
+  }
   revalidatePath(`/trabajadores/${relacionId}`);
   revalidatePath("/");
   revalidatePath("/contratos");

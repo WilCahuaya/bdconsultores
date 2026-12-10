@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@inventario/ui";
@@ -82,6 +82,7 @@ export function FichaTRegistro({
   const router = useRouter();
   const { pushToast } = useToast();
   const [pendingAlta, setPendingAlta] = useState(false);
+  const guardandoAlta = useRef(false);
   const [fileAlta, setFileAlta] = useState<File | null>(null);
   const persona = trabajador.persona;
   const codigoOcupacion = codigoOcupacionTRegistro(trabajador.cargo);
@@ -92,6 +93,7 @@ export function FichaTRegistro({
   const yaBaja = items.some((item) => item.tipo === "BAJA" && item.realizado);
 
   async function guardarAlta(formData: FormData) {
+    if (guardandoAlta.current) return;
     if (!fechaIngreso) {
       pushToast(
         "Falta la fecha de ingreso (igual al inicio del primer contrato validado). Complétela en Puesto.",
@@ -103,53 +105,53 @@ export function FichaTRegistro({
       pushToast("Suba el alta de T-Registro.", "error");
       return;
     }
+    guardandoAlta.current = true;
     setPendingAlta(true);
-    if (fileAlta) {
-      if (!documentoTrAlta) {
-        setPendingAlta(false);
-        pushToast("No se pudo registrar el alta. Recargue la página.", "error");
-        return;
+    try {
+      if (fileAlta) {
+        if (!documentoTrAlta) {
+          pushToast("No se pudo registrar el alta. Recargue la página.", "error");
+          return;
+        }
+        const upload = await uploadDocumentoFile(
+          trabajador.entidad_id,
+          relacionId,
+          documentoTrAlta.id,
+          fileAlta,
+          documentoTrAlta.storage_path,
+        );
+        if (upload.error || !upload.path) {
+          pushToast(upload.error ?? "No se pudo subir el alta de T-Registro.", "error");
+          return;
+        }
+        const savedFile = await setDocumentoArchivo(relacionId, documentoTrAlta.id, upload.path);
+        if (savedFile.error) {
+          pushToast(savedFile.error, "error");
+          return;
+        }
       }
-      const upload = await uploadDocumentoFile(
-        trabajador.entidad_id,
-        relacionId,
-        documentoTrAlta.id,
-        fileAlta,
-        documentoTrAlta.storage_path,
-      );
-      if (upload.error || !upload.path) {
-        setPendingAlta(false);
-        pushToast(upload.error ?? "No se pudo subir el alta de T-Registro.", "error");
-        return;
+      if (!yaAlta) {
+        formData.set("tipo", "ALTA");
+        formData.set("realizado", "on");
+        const result = await addTRegistro(relacionId, formData);
+        if (result.error) {
+          pushToast(result.error, "error");
+          return;
+        }
+      } else {
+        const result = await updateObservacionesTRegistroAlta(relacionId, formData);
+        if (result.error) {
+          pushToast(result.error, "error");
+          return;
+        }
       }
-      const savedFile = await setDocumentoArchivo(relacionId, documentoTrAlta.id, upload.path);
-      if (savedFile.error) {
-        setPendingAlta(false);
-        pushToast(savedFile.error, "error");
-        return;
-      }
+      setFileAlta(null);
+      pushToast("Alta de T-Registro guardada.");
+      router.refresh();
+    } finally {
+      guardandoAlta.current = false;
+      setPendingAlta(false);
     }
-    if (!yaAlta) {
-      formData.set("tipo", "ALTA");
-      formData.set("realizado", "on");
-      const result = await addTRegistro(relacionId, formData);
-      if (result.error) {
-        setPendingAlta(false);
-        pushToast(result.error, "error");
-        return;
-      }
-    } else {
-      const result = await updateObservacionesTRegistroAlta(relacionId, formData);
-      if (result.error) {
-        setPendingAlta(false);
-        pushToast(result.error, "error");
-        return;
-      }
-    }
-    setFileAlta(null);
-    setPendingAlta(false);
-    pushToast("Alta de T-Registro guardada.");
-    router.refresh();
   }
 
   return (
