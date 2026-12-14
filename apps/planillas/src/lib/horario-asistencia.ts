@@ -365,6 +365,43 @@ export function horarioAsistenciaDelMes(
   return horarioFicha?.trim() || null;
 }
 
+export type ContratoVigencia = {
+  id: string;
+  inicio: string | null;
+  fin: string | null;
+  version: number;
+};
+
+function diaContrato(iso: string | null | undefined): string {
+  return iso?.slice(0, 10) ?? "";
+}
+
+/**
+ * Entre contratos validados, el vigente es el que cubre hoy y empezó más tarde.
+ * Si ninguno cubre hoy, el de inicio más reciente ya comenzado. Si todos son futuros, el más próximo.
+ */
+export function idContratoVigentePorFecha(
+  contratos: readonly ContratoVigencia[],
+  hoy = hoyIsoLima(),
+): string | null {
+  const lista = contratos.filter((contrato) => diaContrato(contrato.inicio));
+  if (lista.length === 0) return null;
+  const cubreHoy = (contrato: ContratoVigencia) => {
+    const inicio = diaContrato(contrato.inicio);
+    const fin = diaContrato(contrato.fin);
+    return inicio <= hoy && (!fin || fin >= hoy);
+  };
+  const porInicioReciente = (a: ContratoVigencia, b: ContratoVigencia) =>
+    diaContrato(b.inicio).localeCompare(diaContrato(a.inicio)) || b.version - a.version;
+  const cubren = lista.filter(cubreHoy);
+  if (cubren.length > 0) return [...cubren].sort(porInicioReciente)[0]?.id ?? null;
+  const yaIniciados = lista.filter((contrato) => diaContrato(contrato.inicio) <= hoy);
+  if (yaIniciados.length > 0) return [...yaIniciados].sort(porInicioReciente)[0]?.id ?? null;
+  return [...lista].sort(
+    (a, b) => diaContrato(a.inicio).localeCompare(diaContrato(b.inicio)) || b.version - a.version,
+  )[0]?.id ?? null;
+}
+
 /** Contrato generado o validado que cubre ese día. Si hay varios, el de inicio más reciente. */
 export function horarioContratoEnFecha(iso: string, contratos: readonly ContratoHorarioMes[]): string | null {
   const candidatos = contratos.filter((contrato) => contratoCubreFecha(contrato, iso));

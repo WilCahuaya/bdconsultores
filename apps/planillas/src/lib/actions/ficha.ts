@@ -32,6 +32,7 @@ import {
   vidaLeyPendienteRecepcion,
 } from "@/lib/planillas-labels";
 import { horarioEstaCompleto } from "@/lib/horario-laboral";
+import { idContratoVigentePorFecha } from "@/lib/horario-asistencia";
 import { fechaFinPeriodoVidaLey } from "@/lib/vida-ley-word";
 import { planillasDb } from "@/lib/supabase/planillas";
 
@@ -447,23 +448,42 @@ export async function confirmarContratoFirmado(
 
   const { data: hermanos, error: hermanosError } = await db
     .from("contratos")
-    .select("id, version, datos_confirmados, estado")
+    .select("id, version, datos_confirmados, estado, fecha_inicio, fecha_fin, cargo, horario, jornada")
     .eq("relacion_id", relacionId);
   if (hermanosError) return { error: hermanosError.message };
   const versionActual = Number(contrato.version ?? 0);
   const otrosFirmados = (hermanos ?? []).filter(
     (otro) => otro.id !== contratoId && otro.datos_confirmados && otro.estado !== "BAJA",
   );
-  const quedaVigente = !otrosFirmados.some((otro) => Number(otro.version ?? 0) > versionActual);
   const esElPrimero = !otrosFirmados.some((otro) => Number(otro.version ?? 0) < versionActual);
+  const validados = [
+    ...otrosFirmados.map((otro) => ({
+      id: String(otro.id),
+      inicio: (otro.fecha_inicio as string | null) ?? null,
+      fin: (otro.fecha_fin as string | null) ?? null,
+      version: Number(otro.version ?? 0),
+      cargo: (otro.cargo as string | null) ?? null,
+      horario: (otro.horario as string | null) ?? null,
+      jornada: (otro.jornada as JornadaLaboral | null) ?? null,
+    })),
+    {
+      id: contratoId,
+      inicio: snapshot.fecha_inicio,
+      fin: snapshot.fecha_fin,
+      version: versionActual,
+      cargo: snapshot.cargo,
+      horario: snapshot.horario,
+      jornada: snapshot.jornada,
+    },
+  ];
+  const vigenteId = idContratoVigentePorFecha(validados);
+  const vigente = validados.find((item) => item.id === vigenteId) ?? validados[validados.length - 1];
 
-  if (quedaVigente) {
-    const { error: limpiarError } = await db
-      .from("contratos")
-      .update({ es_vigente: false })
-      .eq("relacion_id", relacionId);
-    if (limpiarError) return { error: limpiarError.message };
-  }
+  const { error: limpiarError } = await db
+    .from("contratos")
+    .update({ es_vigente: false })
+    .eq("relacion_id", relacionId);
+  if (limpiarError) return { error: limpiarError.message };
 
   const { error } = await db
     .from("contratos")
@@ -476,7 +496,7 @@ export async function confirmarContratoFirmado(
       remuneracion: snapshot.remuneracion,
       asignacion_familiar: montoAsignacionFamiliar(gate.trabajador.recibe_asignacion_familiar),
       datos_confirmados: true,
-      es_vigente: quedaVigente,
+      es_vigente: vigente.id === contratoId,
       // Validar cierra el proceso del contrato (Elaborado → MTPE → firmado → validar).
       estado: "RECOGIDO" as EstadoContratoPlanilla,
     })
@@ -484,17 +504,25 @@ export async function confirmarContratoFirmado(
     .eq("relacion_id", relacionId);
   if (error) return { error: error.message };
 
+  if (vigente.id !== contratoId) {
+    const { error: marcarError } = await db
+      .from("contratos")
+      .update({ es_vigente: true })
+      .eq("id", vigente.id)
+      .eq("relacion_id", relacionId);
+    if (marcarError) return { error: marcarError.message };
+  }
+
   const cambiosPuesto: {
     cargo?: string;
     horario?: string;
     jornada?: JornadaLaboral;
     fecha_ingreso?: string;
-  } = {};
-  if (quedaVigente) {
-    cambiosPuesto.cargo = snapshot.cargo;
-    cambiosPuesto.horario = snapshot.horario;
-    cambiosPuesto.jornada = snapshot.jornada;
-  }
+  } = {
+    cargo: vigente.cargo ?? snapshot.cargo,
+    horario: vigente.horario ?? snapshot.horario,
+    jornada: vigente.jornada ?? snapshot.jornada,
+  };
   if (esElPrimero) cambiosPuesto.fecha_ingreso = snapshot.fecha_inicio;
   if (Object.keys(cambiosPuesto).length > 0) {
     const { error: relError } = await db.from("relaciones_laborales").update(cambiosPuesto).eq("id", relacionId);
