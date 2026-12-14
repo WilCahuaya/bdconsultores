@@ -18,6 +18,7 @@ import {
   formatoHorasRedondeadas,
   MES_ABREV,
   mesActualLima,
+  horarioAsistenciaDelMes,
   minutosTrabajadosDelMes,
   trabajadorActivoEnMes,
   type ContratoHorarioMes,
@@ -235,6 +236,8 @@ export default async function AsistenciasPage({
                         const mesesSubidos = subidoPorRelacion.get(trabajador.id);
                         const nombre = nombreCompleto(trabajador.persona);
                         const activoMes = trabajadorActivoEnMes(mes, trabajador.fecha_ingreso, trabajador.fecha_cese);
+                        const contratos = contratosPorRelacion.get(trabajador.id) ?? [];
+                        const horarioMes = horarioAsistenciaDelMes(mes, contratos, trabajador.horario);
                         const minutosMes = minutosTrabajadosDelMes({
                           mes,
                           horarioFicha: trabajador.horario,
@@ -242,7 +245,7 @@ export default async function AsistenciasPage({
                           fechaCese: trabajador.fecha_cese,
                           feriados,
                           vacaciones: vacacionesPorRelacion.get(trabajador.id) ?? [],
-                          contratos: contratosPorRelacion.get(trabajador.id) ?? [],
+                          contratos,
                         });
                         return (
                           <tr key={trabajador.id} className="border-b last:border-0 hover:bg-muted/30">
@@ -257,7 +260,7 @@ export default async function AsistenciasPage({
                                 {trabajador.estado === "CESADA" ? " · Baja" : ""}
                               </Link>
                             </td>
-                            <AsistenciaHorasCeldas horario={trabajador.horario} activo={activoMes} />
+                            <AsistenciaHorasCeldas horario={horarioMes} activo={activoMes} />
                             <td
                               className="bg-primary/10 px-2 py-2 text-center align-middle font-medium tabular-nums"
                               title={

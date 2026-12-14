@@ -334,13 +334,38 @@ export type ContratoHorarioMes = {
 };
 
 function contratoCubreFecha(contrato: ContratoHorarioMes, iso: string): boolean {
-  if (!contrato.confirmado || !contrato.horario?.trim() || !contrato.inicio) return false;
+  if (!contrato.horario?.trim() || !contrato.inicio) return false;
   const inicio = contrato.inicio.slice(0, 10);
   const fin = contrato.fin?.slice(0, 10);
   return iso >= inicio && (!fin || iso <= fin);
 }
 
-/** Contrato confirmado vigente ese día. Si hay varios, el de inicio más reciente. */
+/** Día del mes más cercano a hoy. Si el mes es el actual, es hoy. */
+export function diaDelMesMasCercanoAHoy(mes: string, hoy = hoyIsoLima()): string {
+  const dias = diasIsoDelMes(mes);
+  const primero = dias[0];
+  const ultimo = dias[dias.length - 1];
+  if (!primero || !ultimo) return hoy;
+  if (hoy < primero) return primero;
+  if (hoy > ultimo) return ultimo;
+  return hoy;
+}
+
+/**
+ * Horario del contrato generado o validado que cubre el día del mes más cercano a hoy.
+ * Si varios cubren ese día, gana el de inicio más reciente. Si ninguno, el de la ficha.
+ */
+export function horarioAsistenciaDelMes(
+  mes: string,
+  contratos: readonly ContratoHorarioMes[],
+  horarioFicha: string | null | undefined,
+): string | null {
+  const delContrato = horarioContratoEnFecha(diaDelMesMasCercanoAHoy(mes), contratos);
+  if (delContrato) return delContrato;
+  return horarioFicha?.trim() || null;
+}
+
+/** Contrato generado o validado que cubre ese día. Si hay varios, el de inicio más reciente. */
 export function horarioContratoEnFecha(iso: string, contratos: readonly ContratoHorarioMes[]): string | null {
   const candidatos = contratos.filter((contrato) => contratoCubreFecha(contrato, iso));
   candidatos.sort(
@@ -349,7 +374,7 @@ export function horarioContratoEnFecha(iso: string, contratos: readonly Contrato
   return candidatos[0]?.horario?.trim() || null;
 }
 
-/** Contratos confirmados que cubren al menos un día del mes, del más antiguo al más nuevo. */
+/** Contratos generados o validados que cubren al menos un día del mes, del más antiguo al más nuevo. */
 export function contratosHorarioDelMes(mes: string, contratos: readonly ContratoHorarioMes[]): ContratoHorarioMes[] {
   const dias = diasIsoDelMes(mes);
   const vistos = new Set<number>();

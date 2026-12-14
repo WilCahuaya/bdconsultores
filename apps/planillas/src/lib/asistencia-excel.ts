@@ -21,6 +21,7 @@ export type AsistenciaExcelTrabajador = {
   nombre: string;
   dni: string;
   horario: string | null;
+  horarioEnFecha?: (iso: string) => string | null | undefined;
   fechaIngreso: string | null;
   fechaCese: string | null;
 };
@@ -279,7 +280,8 @@ function buildSheet(
   for (const iso of dias) {
     const dia = diaSemanaDeIso(iso);
     const activo = trabajadorActivoEnFecha(iso, trabajador.fechaIngreso, trabajador.fechaCese);
-    const tramos = activo ? tramosDelDia(trabajador.horario, dia) : [];
+    const horario = trabajador.horarioEnFecha?.(iso) ?? trabajador.horario;
+    const tramos = activo ? tramosDelDia(horario, dia) : [];
     const laborables = tramos ?? [];
     const fechaStyle = styleBase({
       font: FONT_FECHA,
