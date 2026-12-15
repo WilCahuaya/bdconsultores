@@ -9,7 +9,7 @@ import {
   type TipoTRegistro,
 } from "@inventario/types";
 import { horarioEstaCompleto } from "@/lib/horario-laboral";
-import { trabajadorActivoEnMes } from "@/lib/horario-asistencia";
+import { contratoDeInicioMasAntiguo, contratoQueCubreHoy, trabajadorActivoEnMes } from "@/lib/horario-asistencia";
 import { ESTADO_CONTRATO_LABEL, TIPO_DOCUMENTO_LABEL, resolverEtapaVidaLey } from "@/lib/planillas-labels";
 import { diasVacacionesPorJornada, saldoVacaciones, tieneDerechoVacaciones } from "@/lib/vacaciones";
 
@@ -336,15 +336,25 @@ export function contratoBorrador(contratos: FlujoContrato[]): FlujoContrato | nu
   );
 }
 
-/** Último contrato confirmado (PDF firmado o solicitud). Sigue vigente hasta que se confirme uno de versión mayor. */
+/** Contratos confirmados (PDF firmado o solicitud), sin bajas. */
 function contratosFirmados(contratos: FlujoContrato[]): FlujoContrato[] {
   return contratos.filter((c) => c.datos_confirmados && c.estado !== "BAJA");
 }
 
+function conFechas(contrato: FlujoContrato) {
+  return {
+    contrato,
+    inicio: contrato.fecha_inicio,
+    fin: contrato.fecha_fin,
+    version: contrato.version ?? 0,
+  };
+}
+
+/** Contrato confirmado que cubre hoy y empezó más tarde. */
 export function contratoConfirmado(contratos: FlujoContrato[]): FlujoContrato | null {
   const confirmados = contratosFirmados(contratos);
   if (confirmados.length === 0) return null;
-  return [...confirmados].sort((a, b) => (b.version ?? 0) - (a.version ?? 0))[0];
+  return contratoQueCubreHoy(confirmados.map(conFechas))?.contrato ?? null;
 }
 
 /** Validó con solicitud (u otro respaldo) pero aún no hay PDF firmado de esa versión. */
@@ -535,10 +545,11 @@ export function armarPendientesAlertaFicha(input: {
   return items;
 }
 
+/** Contrato confirmado de inicio más antiguo: el primer día en la empresa. */
 export function contratoPrimeroFirmado(contratos: FlujoContrato[]): FlujoContrato | null {
   const confirmados = contratosFirmados(contratos);
   if (confirmados.length === 0) return null;
-  return [...confirmados].sort((a, b) => (a.version ?? 0) - (b.version ?? 0))[0];
+  return contratoDeInicioMasAntiguo(confirmados.map(conFechas))?.contrato ?? null;
 }
 
 function campoVacio(value: string | null | undefined): boolean {
